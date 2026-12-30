@@ -1,5 +1,5 @@
 import { baris } from './teks.ts';
-import { wibDate } from './time.ts';
+import { tglZona, type Zona } from './time.ts';
 
 const TINTA = ['#1F6F54', '#B4481E', '#1557C9', '#A2195B', '#6A3FA0', '#8A6200'];
 const BL = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
@@ -11,10 +11,10 @@ export const tanpaCabang = (s: string) => s.split(/\s+[-–—|]\s+/)[0] || s;
 
 /** Nama kafe untuk stempel: huruf besar, paling banyak dua baris. */
 export const stempelKafe = (s: string) => baris(tanpaCabang(s).toUpperCase(), 19, 158, 2);
-export const tanggalStempel = (x: Date | string) => { const [y, m, d] = wibDate(x).split('-'); return `${d} ${BL[Number(m) - 1]} ${y}`; };
+export const tanggalStempel = (x: Date | string, z: Zona = 'WIB') => { const [y, m, d] = tglZona(x, z).split('-'); return `${d} ${BL[Number(m) - 1]} ${y}`; };
 
 /** Isi SVG satu stempel, 240x240. Warna, bentuk, dan kemiringannya selalu sama untuk kafe yang sama. */
-export function stempel(c: { place: string; area: string; last: Date | string; n: number }): string {
+export function stempel(c: { place: string; area: string; last: Date | string; n: number; tz?: Zona }): string {
 	const h = hash(c.place + c.area), w = TINTA[h % TINTA.length], miring = ((h >> 4) % 17) - 8, bentuk = (h >> 9) % 3;
 	const nama = stempelKafe(c.place), y0 = nama.length > 1 ? 122 : 133;
 	const bingkai = bentuk === 0
@@ -25,7 +25,7 @@ export function stempel(c: { place: string; area: string; last: Date | string; n
 	const t = (yy: number, s: number, b: number, x: string, extra = '') => `<text x="120" y="${yy}" font-size="${s}" font-weight="${b}" text-anchor="middle" fill="${w}" stroke="none" ${extra}>${esc(x)}</text>`;
 	return `<g transform="rotate(${miring} 120 120)" fill="none" stroke="${w}">${bingkai}
 <g transform="translate(96 44) scale(2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/></g>
-${nama.map((x, i) => t(y0 + i * 22, 19, 800, x)).join('')}${c.area ? t(y0 + nama.length * 22, 14, 700, c.area) : ''}${t(190, 14, 700, `${tanggalStempel(c.last)}${c.n > 1 ? ` · ${c.n}×` : ''}`, 'letter-spacing="1"')}</g>`;
+${nama.map((x, i) => t(y0 + i * 22, 19, 800, x)).join('')}${c.area ? t(y0 + nama.length * 22, 14, 700, c.area) : ''}${t(190, 14, 700, `${tanggalStempel(c.last, c.tz)}${c.n > 1 ? ` · ${c.n}×` : ''}`, 'letter-spacing="1"')}</g>`;
 }
 
 export const TINGKAT = [

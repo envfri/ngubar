@@ -1,6 +1,6 @@
 import type { Config } from './config.ts';
 import { periksaPesan } from './filter.ts';
-import { wibDate, wibTime } from './time.ts';
+import { jamZona, tglZona, type Zona } from './time.ts';
 
 export const TAGS = {
 	santai: 'Ngobrol santai', wfc: 'WFC bareng', buku: 'Bahas buku & film', bahasa: 'Latihan bahasa', karier: 'Tukar cerita kerja', main: 'Main board game'
@@ -35,6 +35,8 @@ export const TOPIK = [
 
 export type DraftAjakan = {
 	startsAt: Date | null; endsAt: Date | null; audience: string; guests: number; description: string; tag: string;
+	/** Zona waktu kafenya; bawaannya WIB. */
+	zona?: Zona;
 };
 export type Limits = Pick<Config['invite'], 'maxGuests' | 'maxHours' | 'minMinutes' | 'earliest' | 'latest' | 'maxDaysAhead' | 'sameGenderOnly'>;
 
@@ -50,18 +52,18 @@ export function limitsFor(c: Config['invite'], k?: { maxGuests: number | null; m
 }
 
 export function cekAjakan(d: DraftAjakan, l: Limits, hostGender: string | null, now = new Date()): Record<string, string> {
-	const e: Record<string, string> = {};
+	const e: Record<string, string> = {}, z = d.zona ?? 'WIB';
 	if (!d.startsAt) e.time = 'Isi tanggal dan jam mulai.';
 	else if (!d.endsAt) e.time = 'Isi jam selesai.';
 	else {
 		const dur = (d.endsAt.getTime() - d.startsAt.getTime()) / 6e4;
 		if (d.startsAt.getTime() < now.getTime() - 10 * 6e4) e.time = 'Jam mulai sudah lewat.';
 		else if (d.startsAt.getTime() > now.getTime() + l.maxDaysAhead * 864e5) e.time = `Paling jauh ${l.maxDaysAhead} hari ke depan.`;
-		else if (dur <= 0 || wibDate(d.startsAt) !== wibDate(d.endsAt)) e.time = 'Jam selesai harus setelah jam mulai, di hari yang sama.';
+		else if (dur <= 0 || tglZona(d.startsAt, z) !== tglZona(d.endsAt, z)) e.time = 'Jam selesai harus setelah jam mulai, di hari yang sama.';
 		else if (dur < l.minMinutes) e.time = `Durasi paling pendek ${l.minMinutes} menit.`;
 		else if (dur > l.maxHours * 60) e.time = `Durasi paling lama ${l.maxHours} jam.`;
-		else if (wibTime(d.startsAt) < l.earliest || wibTime(d.endsAt) > l.latest)
-			e.time = `Ajakan hanya boleh antara ${l.earliest.replace(':', '.')} dan ${l.latest.replace(':', '.')} WIB.`;
+		else if (jamZona(d.startsAt, z) < l.earliest || jamZona(d.endsAt, z) > l.latest)
+			e.time = `Ajakan hanya boleh antara ${l.earliest.replace(':', '.')} dan ${l.latest.replace(':', '.')} ${z}.`;
 	}
 	if (!Object.hasOwn(AUDIENCE, d.audience)) e.audience = 'Pilih terbuka untuk siapa.';
 	else if (d.audience !== 'bebas' && l.sameGenderOnly && d.audience !== hostGender)
@@ -78,6 +80,8 @@ export function jarakKm(a: { lat: number; lng: number }, b: { lat: number; lng: 
 	const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
 	return 12742 * Math.asin(Math.sqrt(h));
 }
+/** "Tebet, Jakarta Selatan". Kafe tanpa data kecamatan memakai nama kotanya, jadi cukup ditulis sekali. */
+export const teksTempat = (...x: (string | null | undefined)[]) => x.filter((v, i) => v && x.indexOf(v) === i).join(', ');
 export const teksJarak = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace('.', ',')} km`);
 
 export function normalNomor(s: string): string | null {

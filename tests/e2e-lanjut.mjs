@@ -1,7 +1,7 @@
 // Uji ujung ke ujung: kabari aku, daftar tunggu, sudah pulang aman, dan paspor kafe.
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { aksi, akun, api, buat, detik, foto, id, lapor, lewat, log, mulai, orang, ORIGIN, pesan, skor, sql, totp, tunggu, tutup, uji } from './bantu.mjs';
+import { aksi, akun, api, besok, buat, detik, foto, id, lapor, lewat, log, mulai, orang, ORIGIN, pesan, skor, sql, totp, tunggu, tutup, uji } from './bantu.mjs';
 
 try {
 	await mulai();
@@ -12,8 +12,21 @@ try {
 	const notif = async (email, type) => (await sql`select * from notifications where user_id = ${await id(email)} and type = ${type} order by id`), status = async (kode, email) => (await sql`select p.* from participants p join invitations i on i.id = p.invitation_id where i.code = ${kode} and p.user_id = ${await id(email)}`)[0];
 	const area = (p, pilih) => api(p, '/api/area', { method: 'PUT', data: { pilih } }), matang = (kode) => sql`update invitations set created_at = now() - interval '1 minute' where code = ${kode}`;
 	let ramai;
+	await uji('se-Indonesia: cari di kota lain, jam mengikuti zona kafenya', async () => {
+		const p = await akun('Fitri Makassar', 'fitri@contoh.test', { gender: 'cewek' }), cari = async (q) => (await (await api(p, '/api/kafe?' + q)).json()).kafe;
+		const kota = await (await api(p, '/api/kota')).json(), mks = kota.find((k) => k.name === 'Makassar'); assert.equal(kota.length, 5); assert.ok(Math.abs(mks.lat + 5.15) < 0.1 && mks.n > 900);
+		const [k] = await cari(`lat=${mks.lat}&lng=${mks.lng}&pusat=1`); assert.deepEqual([k.city, k.tz, k.km], ['Makassar', 'WITA', null]); assert.equal((await cari('q=kopi+denpasar'))[0].tz, 'WITA'); assert.equal((await cari('q=kopi+bandung'))[0].city, 'Kota Bandung');
+		const kirim = (jam) => aksi(p, '/buat', { kafe: k.id, kategori: 'ngopi', tanggal: besok(), mulai: jam[0], selesai: jam[1], audience: 'bebas', guests: '2', tag: 'santai', description: 'Ngopi sore di Makassar.' });
+		assert.match(await (await kirim(['20:30', '22:30'])).text(), /WITA/); const kode = (await (await kirim(['19:00', '20:00'])).json()).location.split('/')[2];
+		const [{ j }] = await sql`select to_char(starts_at at time zone 'UTC', 'HH24:MI') j from invitations where code = ${kode}`; assert.equal(j, '11:00');
+		await p.goto(`${ORIGIN}/a/${kode}`); await p.waitForSelector('text=19.00–20.00 WITA'); await foto(p, 'wita'); assert.equal((await api(p, `/a/${kode}/kartu?jenis=post`)).status(), 200);
+		await p.goto(ORIGIN); await p.click('button:has-text("Pilih kota")'); await p.fill('dialog input[type=search]', 'band'); await p.click('dialog button:has-text("Kota Bandung")'); await p.waitForSelector('.lembar b:has-text("Belum ada ajakan di Kota Bandung")'); await foto(p, 'kota-kosong');
+		await p.click('button:has-text("Kota Bandung")'); await foto(p, 'kota-pilih'); await p.click('dialog button:has-text("Makassar")'); await p.waitForSelector('.lembar h2'); await p.reload(); await p.waitForSelector('button:has-text("Makassar")'); await foto(p, 'kota-makassar');
+		await p.goto(ORIGIN + '/buat'); await p.click('button.kafe'); await p.waitForSelector('.hasil button'); assert.match(await p.innerText('.hasil button >> nth=0'), /Makassar/); await p.click('.hasil button >> nth=0'); await p.waitForSelector('text=WITA (waktu kafenya)'); await foto(p, 'buat-wita', true);
+		assert.equal((await api(p, '/api/kafe', { method: 'POST', data: { name: 'Kopi Laut', address: 'Tengah laut', lat: -9.9, lng: 97 } })).status(), 400); assert.deepEqual(p.galat, []); await aksi(p, `/a/${kode}?/batalkan`, { alasan: 'Uji selesai' });
+	});
 	await uji('kabari aku: pilih area lewat layar, area palsu ditolak', async () => {
-		await eka.goto(ORIGIN); await eka.click('button:has-text("Kabari aku")'); await eka.click('dialog button:text-is("Tebet")'); await foto(eka, 'kabari'); await eka.click('text=Kabari aku di 1 area'); await eka.waitForSelector('text=Siap. Kami kabari');
+		await eka.goto(ORIGIN); await eka.click('button:has-text("Kabari aku")'); await eka.waitForSelector('dialog select'); await eka.selectOption('dialog select', 'Kota Bandung'); await eka.waitForSelector('dialog button:text-is("Coblong")'); await eka.selectOption('dialog select', 'Jakarta Selatan'); await eka.click('dialog button:text-is("Tebet")'); await foto(eka, 'kabari'); await eka.click('text=Kabari aku di 1 area'); await eka.waitForSelector('text=Siap. Kami kabari');
 		assert.equal((await area(fajar, ['Tebet|Jakarta Selatan'])).status(), 200); assert.equal((await area(fajar, ['Atlantis|Laut'])).status(), 400); assert.equal((await area(gita, ['Menteng|Jakarta Pusat'])).status(), 200); assert.equal((await area(citra, ['Tebet|Jakarta Selatan'])).status(), 200);
 	});
 	await uji('kabari aku: hanya yang areanya cocok dan bisa ikut, sekali saja, dan ada batas harian', async () => {
@@ -107,7 +120,7 @@ try {
 		await gita.setViewportSize({ width: 1366, height: 768 }); await gita.goto(ORIGIN + '/chat'); await gita.waitForSelector('text=Pilih chat di sebelah kiri'); await foto(gita, 'chat-panel');
 		await gita.click(`a[href="/a/${satu}/chat"]`); await gita.waitForSelector('[role=log] >> text=Ini ruang pertama'); await gita.click(`a[href="/a/${dua}/chat"]`); await gita.waitForSelector('[role=log] >> text=Ini ruang kedua'); assert.equal(await gita.locator('[role=log] >> text=Ini ruang pertama').count(), 0);
 		await isi(sari, dua, 'Pesan susulan'); await gita.waitForSelector('[role=log] >> text=Pesan susulan'); await gita.fill('[aria-label="Tulis pesan"]', 'Siap!'); await gita.keyboard.press('Enter'); await gita.waitForSelector('[role=log] >> text=Siap!'); assert.equal((await sql`select i.code from messages m join invitations i on i.id = m.invitation_id where m.body = 'Siap!'`)[0].code, dua);
-		await gita.setViewportSize({ width: 390, height: 844 }); assert.equal(await gita.locator('aside').isVisible(), false); await gita.click('[aria-label="Kembali ke daftar chat"]'); await gita.waitForURL(ORIGIN + '/chat');
+		await gita.setViewportSize({ width: 390, height: 844 }); assert.equal(await gita.locator('aside').isVisible(), false); await aksi(raka, `/a/${satu}?/batalkan`, { alasan: 'Uji' }); await gita.waitForSelector('.toast >> text=dibatalkan'); await foto(gita, 'toast'); await gita.click('[aria-label="Kembali ke daftar chat"]'); await gita.waitForURL(ORIGIN + '/chat');
 	});
 	await uji('SEO: halaman umum terbuka untuk mesin pencari, ajakan dan akun tidak', async () => {
 		const t = await orang(), teks = async (u) => (await api(t, u)).text(), meta = (h, n) => h.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]*)"`))?.[1];

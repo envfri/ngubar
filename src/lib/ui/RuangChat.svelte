@@ -9,7 +9,7 @@
 	import { live, onLive } from '#lib/ui/live.svelte.ts';
 	import { ALASAN_LABEL, type Alasan } from '#lib/shared/filter.ts';
 	import { TOPIK } from '#lib/shared/rules.ts';
-	import { hariRelatif, jam, rentang, wibDate } from '#lib/shared/time.ts';
+	import { hariRelatif, jam, rentang, tglZona } from '#lib/shared/time.ts';
 	import type { Pesan } from '#lib/server/chat.ts';
 	import type { PageProps } from '../../routes/(app)/a/[code]/chat/$types';
 	let { data }: { data: PageProps['data'] } = $props();
@@ -66,7 +66,7 @@
 		} catch { galat = 'Foto belum terkirim. Periksa koneksimu.'; }
 		sibuk = false; berkas.value = '';
 	}
-	const gantiHari = (i: number) => i === 0 || wibDate(pesan[i].at) !== wibDate(pesan[i - 1].at);
+	const gantiHari = (i: number) => i === 0 || tglZona(pesan[i].at, data.tz) !== tglZona(pesan[i - 1].at, data.tz);
 	const kabar = (quick: string) => kirim({ quick });
 	const sudahSampai = $derived(data.sampai || pesan.some((p) => p.kind === 'quick' && p.userId === aku && p.body.startsWith('Aku sudah sampai')));
 </script>
@@ -74,13 +74,13 @@
 <div class="ruang">
 	<header>
 		<a class="ikon balik" href="/chat" aria-label="Kembali ke daftar chat"><Icon n="kembali" /></a>
-		<a class="mulur" href="/a/{data.code}" style="text-decoration:none;line-height:1.3"><h1>{data.kafe}</h1><span class="mini redup" style="font-weight:600">{hariRelatif(data.startsAt)}, {rentang(data.startsAt, data.endsAt)} · {data.anggota.length} orang</span></a>
+		<a class="mulur" href="/a/{data.code}" style="text-decoration:none;line-height:1.3"><h1>{data.kafe}</h1><span class="mini redup" style="font-weight:600">{hariRelatif(data.startsAt, data.tz)}, {rentang(data.startsAt, data.endsAt, data.tz)} · {data.anggota.length} orang</span></a>
 		<button class="ikon" aria-label="Peserta dan laporan" onclick={() => (siapa = true)}><Icon n="awas" /></button>
 	</header>
 	<p class="pita">{data.buka ? `Chat ini untuk berkabar. Ditutup ${data.jamTutup} jam setelah ajakan selesai, foto dihapus setelah ${data.hariFoto} hari.` : 'Chat ini sudah ditutup.'}</p>
 	<div class="isi" bind:this={kotak} role="log" aria-label="Pesan">
 		{#each pesan as p, i (p.id)}
-			{#if gantiHari(i)}<span class="sistem">{hariRelatif(p.at)}</span>{/if}
+			{#if gantiHari(i)}<span class="sistem">{hariRelatif(p.at, data.tz)}</span>{/if}
 			{#if p.kind === 'system'}<span class="sistem">{p.body}</span>
 			{:else}
 				{const o = $derived(p.userId ? data.orang[p.userId] : null)}{const sendiri = $derived(p.userId === aku)}
@@ -92,7 +92,7 @@
 							{#if p.photo}<button class="f" onclick={() => { besar = p.photo; bukaFoto = true; }} aria-label="Perbesar foto dari {sendiri ? 'kamu' : o?.nama}"><img src={p.photo} alt="Foto dari {sendiri ? 'kamu' : o?.nama}" loading="lazy" onload={() => { if (i > pesan.length - 3) keBawah(); }} /></button>{:else if p.photoGone}<i class="hilang">Foto sudah dihapus otomatis</i>{/if}
 							{#if p.body}<p>{p.body}</p>{/if}
 						</div>
-						<time class="mini redup">{jam(p.at)}</time>
+						<time class="mini redup">{jam(p.at, data.tz)}</time>
 					</div>
 				</div>
 			{/if}

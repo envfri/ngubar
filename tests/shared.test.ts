@@ -6,7 +6,7 @@ import { namaCocok, namaPublik, inisial } from '../src/lib/shared/names.ts';
 import { periksaPesan, samarkan } from '../src/lib/shared/filter.ts';
 import { cekAjakan, limitsFor, normalNomor, teksJarak } from '../src/lib/shared/rules.ts';
 import { configSchema, defaultConfig } from '../src/lib/shared/config.ts';
-import { fromWib, umur, wibTime, hariRelatif } from '../src/lib/shared/time.ts';
+import { dariJam, fromWib, rentang, umur, wibTime, hariRelatif } from '../src/lib/shared/time.ts';
 import { markdown } from '../src/lib/shared/md.ts';
 
 describe('pencocokan nama', () => {
@@ -58,7 +58,11 @@ describe('waktu WIB', () => {
 	it('bolak-balik', () => { const d = fromWib('2026-12-30', '14:00')!; expect(d.toISOString()).toBe('2026-12-30T07:00:00.000Z'); expect(wibTime(d)).toBe('14:00'); });
 	it('menolak tanggal palsu', () => { expect(fromWib('2026-02-31', '10:00')).toBeNull(); expect(fromWib('2026-01-01', '25:00')).toBeNull(); });
 	it('umur tepat di hari ulang tahun', () => { const n = fromWib('2026-12-30', '00:30')!; expect(umur('2008-12-30', n)).toBe(18); expect(umur('2008-12-31', n)).toBe(17); });
-	it('relatif', () => { const n = fromWib('2026-12-30', '23:30')!; expect(hariRelatif(fromWib('2026-12-31', '08:00')!, n)).toBe('Besok'); });
+	it('relatif', () => { const n = fromWib('2026-12-30', '23:30')!; expect(hariRelatif(fromWib('2026-12-31', '08:00')!, 'WIB', n)).toBe('Besok'); });
+	it('memakai zona kafenya', () => {
+		const d = dariJam('2026-12-30', '19:00', 'WITA')!; expect(d.toISOString()).toBe('2026-12-30T11:00:00.000Z'); expect(rentang(d, dariJam('2026-12-30', '20:00', 'WITA')!, 'WITA')).toBe('19.00–20.00 WITA'); expect(dariJam('2026-12-30', '19:00', 'WIT')!.toISOString()).toBe('2026-12-30T10:00:00.000Z');
+		const n = fromWib('2026-12-30', '22:30')!; expect(hariRelatif(dariJam('2026-12-31', '08:00', 'WIT')!, 'WIT', n)).toBe('Hari ini');
+	});
 });
 
 describe('konfigurasi', () => {

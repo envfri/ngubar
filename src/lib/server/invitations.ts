@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import type { Config } from '../shared/config.ts';
 import { cekAjakan, jarakKm, limitsFor, type DraftAjakan } from '../shared/rules.ts';
-import { hariRelatif, jam, rentang, umur } from '../shared/time.ts';
+import { hariRelatif, jam, rentang, umur, type Zona } from '../shared/time.ts';
 import { getConfig } from './config.ts';
 import { code } from './crypto.ts';
 import { db, t, type Db } from './db/index.ts';
@@ -13,12 +13,12 @@ import { addSystem } from './chat.ts';
 
 export type Fail = { ok: false; message: string; errors?: Record<string, string>; fix?: 'linkedin' };
 const no = (message: string, x: Partial<Fail> = {}): Fail => ({ ok: false, message, ...x });
-export const waktu = (i: { startsAt: Date; endsAt: Date }) => `${hariRelatif(i.startsAt)} ${rentang(i.startsAt, i.endsAt)}`;
+export const waktu = (i: { startsAt: Date; endsAt: Date }, z: Zona) => `${hariRelatif(i.startsAt, z)} ${rentang(i.startsAt, i.endsAt, z)}`;
 
 export type Kartu = {
 	code: string; startsAt: Date; endsAt: Date; audience: Invitation['audience']; guests: number; left: number; description: string; tag: string;
 	category: string; needsApproval: boolean; status: Invitation['status'];
-	place: { id: string; name: string; address: string; area: string; city: string; lat: number; lng: number; partner: boolean; foto: string[] };
+	place: { id: string; name: string; address: string; area: string; city: string; lat: number; lng: number; tz: Zona; partner: boolean; foto: string[] };
 	host: PublicUser;
 	/** Hanya gender host yang dibagikan, tidak pernah gender peserta lain. */
 	hostGender: 'cewek' | 'cowok' | null;
@@ -36,7 +36,7 @@ async function toCards(rows: Row[]): Promise<Kartu[]> {
 	return rows.map(({ i, p, joined }) => ({
 		code: i.code, startsAt: i.startsAt, endsAt: i.endsAt, audience: i.audience, guests: i.guests, left: Math.max(0, i.guests - joined), description: i.description,
 		tag: i.tag, category: i.categoryId, needsApproval: i.needsApproval, status: i.status,
-		place: { id: p.id, name: p.name, address: p.address, area: p.area, city: p.city, lat: p.lat, lng: p.lng, partner: p.partner, foto: foto.get(p.id) ?? [] },
+		place: { id: p.id, name: p.name, address: p.address, area: p.area, city: p.city, lat: p.lat, lng: p.lng, tz: p.tz, partner: p.partner, foto: foto.get(p.id) ?? [] },
 		host: hosts.get(i.hostId)!, hostGender: genders.get(i.hostId) ?? null
 	}));
 }
@@ -75,7 +75,8 @@ async function insertInvitation(d: Db, v: Omit<typeof t.invitations.$inferInsert
 	return i;
 }
 
-export const inOpenCity = (p: { lat: number; lng: number }, c: Config) => c.map.cities.some((k) => jarakKm(p, k) <= k.radiusKm);
+/** Se-Indonesia cukup dibatasi kotak wilayahnya; kafe usulan tetap diperiksa admin. */
+export const inOpenCity = (p: { lat: number; lng: number }, c: Config) => c.map.nationwide ? p.lat >= -11.2 && p.lat <= 6.3 && p.lng >= 94.5 && p.lng <= 141.1 : c.map.cities.some((k) => jarakKm(p, k) <= k.radiusKm);
 
 export type NewInvitation = DraftAjakan & { placeId: string; categoryId: string; needsApproval: boolean; repeatWeekly: boolean };
 export async function createInvitation(host: User, n: NewInvitation, c: Config): Promise<{ ok: true; code: string } | Fail> {
@@ -87,8 +88,8 @@ export async function createInvitation(host: User, n: NewInvitation, c: Config):
 	const [cat] = await db.select().from(t.categories).where(eq(t.categories.id, n.categoryId));
 	if (!cat || cat.status !== 'active') return no('Kategori ini belum dibuka.');
 	if (umur(host.birthDate) < cat.minAge) return no(`Kategori ini untuk ${cat.minAge} tahun ke atas.`);
-	const errors = cekAjakan(n, limitsFor(c.invite, cat), host.gender);
 	const [p] = /^[0-9a-f-]{36}$/.test(n.placeId) ? await db.select().from(t.places).where(eq(t.places.id, n.placeId)) : [];
+	const errors = cekAjakan({ ...n, zona: p?.tz }, limitsFor(c.invite, cat), host.gender);
 	if (!p || p.status !== 'active') errors.place = 'Pilih kafe dari daftar.';
 	else if (!inOpenCity(p, c)) errors.place = 'Kafe ini di luar kota yang sudah dibuka.';
 	if (Object.keys(errors).length) return no('Ada isian yang perlu diperbaiki.', { errors });
@@ -146,7 +147,7 @@ export async function join(u: User, codeStr: string, c: Config): Promise<{ ok: t
 	if (r.ok) {
 		const me = (await publicUsers([u.id])).get(u.id)!;
 		if (r.status === 'joined') await addSystem(inv.raw.id, `${me.nama} gabung ajakan ini`);
-		await notify([inv.raw.hostId], r.status === 'joined' ? 'gabung' : 'minta', { url: `/a/${codeStr}`, vars: { orang: me.nama, kafe: inv.place.name, waktu: waktu(inv.raw) } });
+		await notify([inv.raw.hostId], r.status === 'joined' ? 'gabung' : 'minta', { url: `/a/${codeStr}`, vars: { orang: me.nama, kafe: inv.place.name, waktu: waktu(inv.raw, inv.place.tz) } });
 	}
 	return r;
 }
@@ -169,7 +170,7 @@ export async function decide(host: User, codeStr: string, userId: string, accept
 	if (r.ok) {
 		const him = (await publicUsers([userId])).get(userId);
 		if (accept && him) await addSystem(inv.raw.id, `${him.nama} gabung ajakan ini`);
-		await notify([userId], accept ? 'disetujui' : 'ditolak', { url: `/a/${codeStr}`, vars: { kafe: inv.place.name, waktu: waktu(inv.raw) } });
+		await notify([userId], accept ? 'disetujui' : 'ditolak', { url: `/a/${codeStr}`, vars: { kafe: inv.place.name, waktu: waktu(inv.raw, inv.place.tz) } });
 	}
 	return r;
 }
@@ -183,7 +184,7 @@ export async function leave(u: User, codeStr: string): Promise<{ ok: true } | Fa
 	if (old.status === 'joined') {
 		const me = (await publicUsers([u.id])).get(u.id)!;
 		await addSystem(inv.raw.id, `${me.nama} batal datang`);
-		await notify([inv.raw.hostId], 'keluar', { url: `/a/${codeStr}`, vars: { orang: me.nama, kafe: inv.place.name, waktu: waktu(inv.raw) } });
+		await notify([inv.raw.hostId], 'keluar', { url: `/a/${codeStr}`, vars: { orang: me.nama, kafe: inv.place.name, waktu: waktu(inv.raw, inv.place.tz) } });
 	}
 	await offerNext(inv.raw.id);
 	return { ok: true };
@@ -196,7 +197,7 @@ export async function cancel(inv: Invitation, reason: string, status: 'cancelled
 	const ps = await participantsOf(i.id);
 	await addSystem(i.id, status === 'removed' ? 'Ajakan ini dihentikan admin' : 'Host membatalkan ajakan ini');
 	const to = ps.filter((x) => ['joined', 'pending', 'waiting'].includes(x.status) && (status === 'removed' || !x.isHost)).map((x) => x.userId);
-	await notify(to, 'batal', { url: `/a/${i.code}`, vars: { kafe: p.name, waktu: waktu(i), alasan: reason } });
+	await notify(to, 'batal', { url: `/a/${i.code}`, vars: { kafe: p.name, waktu: waktu(i, p.tz), alasan: reason } });
 	return true;
 }
 
@@ -237,14 +238,14 @@ export async function offerNext(invitationId: string) {
 	});
 	if (!r?.ids.length) return;
 	const [p] = await db.select().from(t.places).where(eq(t.places.id, r.i.placeId));
-	await notify(r.ids, 'tempat-kosong', { url: `/a/${r.i.code}`, vars: { kafe: p.name, waktu: waktu(r.i), batas: jam(r.until) } });
+	await notify(r.ids, 'tempat-kosong', { url: `/a/${r.i.code}`, vars: { kafe: p.name, waktu: waktu(r.i, p.tz), batas: `${jam(r.until, p.tz)} ${p.tz}` } });
 }
 /** Lepaskan tawaran yang tidak diambil, lalu teruskan ke orang berikutnya. */
 export async function sweepWaitlist() {
 	const lewat = await db.update(t.participants).set({ status: 'left', offeredUntil: null }).where(and(eq(t.participants.status, 'waiting'), lt(t.participants.offeredUntil, new Date()))).returning();
 	for (const p of lewat) {
 		const [r] = await db.select({ i: t.invitations, p: t.places }).from(t.invitations).innerJoin(t.places, eq(t.places.id, t.invitations.placeId)).where(eq(t.invitations.id, p.invitationId));
-		if (r.i.status === 'open') await notify([p.userId], 'tunggu-lewat', { url: `/a/${r.i.code}`, vars: { kafe: r.p.name, waktu: waktu(r.i) } });
+		if (r.i.status === 'open') await notify([p.userId], 'tunggu-lewat', { url: `/a/${r.i.code}`, vars: { kafe: r.p.name, waktu: waktu(r.i, r.p.tz) } });
 	}
 	const rows = await db.selectDistinct({ id: t.participants.invitationId }).from(t.participants).innerJoin(t.invitations, eq(t.invitations.id, t.participants.invitationId))
 		.where(and(eq(t.participants.status, 'waiting'), sql`${t.participants.offeredUntil} is null`, eq(t.invitations.status, 'open'), gt(t.invitations.startsAt, new Date())));
@@ -297,7 +298,7 @@ export async function completeInvitation(i: Invitation, c: Config) {
 		const week = 7 * 864e5, startsAt = new Date(i.startsAt.getTime() + week), endsAt = new Date(i.endsAt.getTime() + week);
 		// Ulangi hanya bila host dan tempatnya masih memenuhi aturan yang berlaku sekarang.
 		const ok = activeNow(h).ok && !halanganLinkedin(h, c.account) && p.status === 'active' && cat.status === 'active' && inOpenCity(p, c)
-			&& !Object.keys(cekAjakan({ ...i, startsAt, endsAt }, limitsFor(c.invite, cat), h.gender)).length && !(await clash(db, h.id, startsAt, endsAt));
+			&& !Object.keys(cekAjakan({ ...i, startsAt, endsAt, zona: p.tz }, limitsFor(c.invite, cat), h.gender)).length && !(await clash(db, h.id, startsAt, endsAt));
 		if (ok) await insertInvitation(db, { hostId: i.hostId, categoryId: i.categoryId, placeId: i.placeId, startsAt, endsAt, audience: i.audience, guests: i.guests, description: i.description, tag: i.tag, needsApproval: i.needsApproval, repeatWeekly: true });
 	}
 }
@@ -339,9 +340,9 @@ export async function history(userId: string, viewerId: string) {
 	const hide = await blockedIds(viewerId);
 	const visible = others.filter((o) => !hide.has(o.userId));
 	const people = await publicUsers(visible.map((o) => o.userId));
-	const hosted = rows.filter((r) => r.me.isHost).map((r) => ({ code: r.i.code, place: r.p.name, area: r.p.area, at: r.i.startsAt, guests: others.filter((o) => o.invitationId === r.i.id).length }));
-	const cafes = new Map<string, { id: string; place: string; area: string; last: Date; n: number }>();
-	for (const r of went) { const c = cafes.get(r.p.id); if (c) c.n++; else cafes.set(r.p.id, { id: r.p.id, place: r.p.name, area: r.p.area, last: r.i.startsAt, n: 1 }); }
+	const hosted = rows.filter((r) => r.me.isHost).map((r) => ({ code: r.i.code, place: r.p.name, area: r.p.area, tz: r.p.tz, at: r.i.startsAt, guests: others.filter((o) => o.invitationId === r.i.id).length }));
+	const cafes = new Map<string, { id: string; place: string; area: string; tz: Zona; last: Date; n: number }>();
+	for (const r of went) { const c = cafes.get(r.p.id); if (c) c.n++; else cafes.set(r.p.id, { id: r.p.id, place: r.p.name, area: r.p.area, tz: r.p.tz, last: r.i.startsAt, n: 1 }); }
 	const friends = new Map<string, { user: PublicUser; place: string; n: number }>();
 	for (const r of went) for (const o of visible.filter((x) => x.invitationId === r.i.id)) {
 		const f = friends.get(o.userId), pu = people.get(o.userId);

@@ -9,7 +9,7 @@
 	let kanvas: HTMLCanvasElement | undefined = $state(), pilih: HTMLInputElement | undefined = $state();
 	let foto = $state.raw<HTMLCanvasElement | null>(null), gaya = $state<Gaya>('kartu'), ukuran = $state<Ukuran>('story'), tulisan = $state(untrack(() => data.tulisan)), kafe = $state(true), izin = $state(false);
 	let x = $state(0), y = $state(0), z = $state(1), siap = $state(false), sibuk = $state(false), salah = $state('');
-	const isi = $derived({ tulisan: tulisan.trim() || data.tulisan, kafe: kafe ? data.kafe : '', area: kafe ? data.area : '', tanggal: hariLengkap(data.mulai), singkat: tanggalStempel(data.mulai), situs: data.situs.nama, alamat: data.alamat });
+	const isi = $derived({ tulisan: tulisan.trim() || data.tulisan, kafe: kafe ? data.kafe : '', area: kafe ? data.area : '', tanggal: hariLengkap(data.mulai, data.tz), singkat: tanggalStempel(data.mulai, data.tz), situs: data.situs.nama, alamat: data.alamat });
 	const teks = $derived(`${isi.tulisan}${kafe ? ` di ${tanpaCabang(data.kafe)}` : ''}.${data.tagar ? ` ${data.tagar}` : ''}`);
 	onMount(() => {
 		siapkanHuruf().catch(() => {}).then(() => (siap = true));

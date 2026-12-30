@@ -6,7 +6,7 @@
 </script>
 <svelte:head><title>Ajakanku · {data.situs.nama}</title></svelte:head>
 {#snippet item(a: (typeof data.nanti)[number], lalu: boolean)}
-	<a class="kotak baris it" href="/a/{a.code}"><span class="mulur"><b>{a.place.name}</b><br /><span class="kecil redup" style="font-weight:600">{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><br />
+	<a class="kotak baris it" href="/a/{a.code}"><span class="mulur"><b>{a.place.name}</b><br /><span class="kecil redup" style="font-weight:600">{hariRelatif(a.startsAt, a.place.tz)} · {rentang(a.startsAt, a.endsAt, a.place.tz)}</span><br />
 		<span class="baris bungkus" style="gap:6px;margin-top:6px"><span class="tanda">{a.isHost ? 'Kamu host' : `Host ${a.host.nama}`}</span>{#if a.status === 'cancelled' || a.status === 'removed'}<span class="tanda merah">Dibatalkan</span>{:else if a.myStatus === 'pending'}<span class="tanda ungu">Menunggu host</span>{:else if a.myStatus === 'waiting'}<span class="tanda ungu">Daftar tunggu</span>{:else if !lalu}<span class="tanda kuning">{a.guests - a.left} dari {a.guests} tamu</span>{/if}{#if a.pending}<span class="tanda merah">{a.pending} minta gabung</span>{/if}{#if a.unread}<span class="tanda hijau">{a.unread} pesan baru</span>{/if}</span></span><Icon n="kembali" s={18} /></a>
 {/snippet}
 <main class={['halaman', { lebar: data.lalu.length > 0 }]}><h1>Ajakanku</h1>

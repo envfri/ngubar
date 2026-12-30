@@ -41,7 +41,7 @@ export async function mulai() {
 	await s`drop schema if exists drizzle cascade`; await s`drop schema if exists pgboss cascade`;
 	for (const r of await s`select tablename from pg_tables where schemaname = 'public' and tableowner = current_user`) await s.unsafe(`drop table if exists "${r.tablename}" cascade`);
 	await s.end();
-	await run('node', ['scripts/migrate.mjs'], ENV); await run('node', ['scripts/impor-kafe.mjs'], ENV);
+	await run('node', ['scripts/migrate.mjs'], ENV); await run('node', ['scripts/impor-kafe.mjs', '--kota=Jakarta Selatan,Jakarta Pusat,Kota Bandung,Denpasar,Makassar'], ENV);
 	for (const [a, e] of [['scripts/oidc-tiruan.mjs', { ...process.env, OIDC_PORT: String(OIDC) }], ['server.js', ENV]]) { const p = spawn('node', [a], { env: e, stdio: ['ignore', 'pipe', 'pipe'] }); for (const o of [p.stdout, p.stderr]) o.on('data', (d) => (log += d)); procs.push(p); }
 	for (let i = 0; i < 80; i++) { try { if ((await fetch(ORIGIN + '/sehat')).ok) return; } catch { /* belum siap */ } await new Promise((r) => setTimeout(r, 150)); }
 	throw new Error('Server tidak menyala:\n' + log);

@@ -26,7 +26,7 @@ export async function tick() {
 				const ids = await memberIds(i.id);
 				if (ids.length < 2) continue;
 				const [p] = await db.select().from(t.places).where(eq(t.places.id, i.placeId));
-				await notify(ids, tpl, { url: `/a/${i.code}`, vars: { kafe: p.name, waktu: waktu(i) } });
+				await notify(ids, tpl, { url: `/a/${i.code}`, vars: { kafe: p.name, waktu: waktu(i, p.tz) } });
 			}
 		});
 	}

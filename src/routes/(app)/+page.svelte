@@ -1,31 +1,41 @@
 <script lang="ts">
 	import Kosong from '#lib/ui/Kosong.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Gender from '#lib/ui/Gender.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import KabariAku from '#lib/ui/KabariAku.svelte';
+	import { bacaKota, diKota, kotaTerdekat, semuaKota, simpanKota, type Kota } from '#lib/ui/kota.ts';
 	import Peta from '#lib/ui/Peta.svelte';
+	import PilihKota from '#lib/ui/PilihKota.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
-	import { AUDIENCE, jarakKm, TAGS, teksJarak, type Tag } from '#lib/shared/rules.ts';
-	import { hariRelatif, jam, rentang, wibDate } from '#lib/shared/time.ts';
+	import { AUDIENCE, jarakKm, TAGS, teksJarak, teksTempat, type Tag } from '#lib/shared/rules.ts';
+	import { hariRelatif, jam, rentang, tglZona } from '#lib/shared/time.ts';
 	let { data } = $props();
 	let cari = $state(''), kapan = $state<'semua' | 'hari' | 'besok'>('semua'), siapa = $state<'semua' | 'bebas' | 'cewek' | 'cowok'>('semua'), dekat = $state(false);
 	let saya = $state<{ lat: number; lng: number } | null>(null), lokasiGagal = $state(''), mode = $state<'peta' | 'daftar'>('peta'), pilih = $state<string | null>(null);
-	let peta: Peta | undefined = $state(), sempit = $state(false);
+	let peta: Peta | undefined = $state(), sempit = $state(false), kota = $state<Kota | null>(null), bukaKota = $state(false);
+	const INDONESIA = { lat: -2.3, lng: 118 };
+	const pusat = $derived(kota ?? (data.peta.nasional ? INDONESIA : data.peta.pusat)), jauh = $derived(!kota && data.peta.nasional);
 	const semua = $derived(data.ajakan.map((a) => ({ ...a, km: saya ? jarakKm(saya, a.place) : null })));
-	const now = $derived(wibDate(new Date())), besok = $derived(wibDate(Date.now() + 864e5));
 	const hasil = $derived(semua.filter((a) => {
-		const q = cari.trim().toLowerCase(), d = wibDate(a.startsAt);
-		return (!q || `${a.place.name} ${a.place.area} ${a.place.city} ${a.description}`.toLowerCase().includes(q)) && (kapan === 'semua' || (kapan === 'hari' ? d === now : d === besok))
+		const q = cari.trim().toLowerCase(), d = kapan === 'semua' ? '' : tglZona(a.startsAt, a.place.tz);
+		return (!kota || diKota(a.place, kota)) && (!q || `${a.place.name} ${a.place.area} ${a.place.city} ${a.description}`.toLowerCase().includes(q)) && (kapan === 'semua' || d === tglZona(Date.now() + (kapan === 'hari' ? 0 : 864e5), a.place.tz))
 			&& (siapa === 'semua' || a.audience === siapa) && (!dekat || (a.km !== null && a.km <= data.peta.radius));
 	// Yang masih ada tempatnya selalu di atas.
 	}).sort((a, b) => Number(b.left > 0) - Number(a.left > 0) || (dekat && a.km !== null && b.km !== null ? a.km - b.km : +a.startsAt - +b.startsAt)));
-	const titik = $derived(hasil.map((a) => ({ id: a.code, lat: a.place.lat, lng: a.place.lng, redup: !a.left, label: `${hariRelatif(a.startsAt) === 'Hari ini' ? '' : hariRelatif(a.startsAt) === 'Besok' ? 'Besok ' : ''}${jam(a.startsAt)} · ${a.left ? `${a.left} tempat` : 'penuh'}`, aria: `${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, ${a.left ? `sisa ${a.left} tempat` : 'penuh'}` })));
+	const titik = $derived(hasil.map((a) => ({ id: a.code, lat: a.place.lat, lng: a.place.lng, redup: !a.left, label: `${hariRelatif(a.startsAt, a.place.tz) === 'Besok' ? 'Besok ' : ''}${jam(a.startsAt, a.place.tz)} · ${a.left ? `${a.left} tempat` : 'penuh'}`, aria: `${a.place.name}, ${hariRelatif(a.startsAt, a.place.tz)} ${rentang(a.startsAt, a.endsAt, a.place.tz)}, ${a.left ? `sisa ${a.left} tempat` : 'penuh'}` })));
 	const terpilih = $derived(hasil.find((a) => a.code === pilih) ?? hasil[0]);
 	$effect(() => { if (terpilih && terpilih.code !== pilih) pilih = terpilih.code; });
 	const buka = $derived(hasil.filter((a) => a.left).length), judul = $derived(buka ? `${buka} ajakan terbuka` : hasil.length ? 'Semua ajakan penuh' : 'Belum ada ajakan');
+	const kosong = $derived(kota ? `Belum ada ajakan di ${kota.name}` : 'Belum ada ajakan');
+	async function setKota(k: Kota | null) {
+		kota = k; simpanKota(k); pilih = null;
+		await tick();
+		// Dua pin atau lebih sudah dimuat sendiri oleh peta.
+		if (hasil.length === 1) peta?.kePosisi(hasil[0].place, 13); else if (!hasil.length) peta?.kePosisi(pusat, jauh ? 3.6 : 11);
+	}
 	let kabari = $state(false);
 	const saring = $derived(cari || kapan !== 'semua' || siapa !== 'semua' || dekat);
 
@@ -36,10 +46,12 @@
 		navigator.geolocation.getCurrentPosition((p) => { saya = { lat: p.coords.latitude, lng: p.coords.longitude }; lalu ? lalu() : peta?.kePosisi(saya); },
 			() => { lokasiGagal = 'Lokasi belum diizinkan. Nyalakan dari pengaturan browser untuk melihat jarak.'; dekat = false; }, { timeout: 10000, maximumAge: 300000 });
 	}
+	const kotaSekitar = async () => { if (!kota && data.peta.pilihKota && saya) try { const k = kotaTerdekat(saya, await semuaKota()); if (k && !kota) setKota(k); } catch { /* tetap tampilkan semua */ } };
 	function toggleDekat() { if (dekat) dekat = false; else if (saya) dekat = true; else lokasi(() => (dekat = true)); }
 	onMount(() => {
+		if (data.peta.pilihKota) kota = bacaKota();
 		sempit = matchMedia('(max-width: 899px)').matches;
-		navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') lokasi(() => {}); }).catch(() => {});
+		navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') lokasi(kotaSekitar); }).catch(() => {});
 		const i = setInterval(() => { if (document.visibilityState === 'visible') invalidate('app:peta'); }, 60000);
 		return () => clearInterval(i);
 	});
@@ -49,10 +61,10 @@
 {#snippet kartu(a: (typeof hasil)[number], besar: boolean)}
 	<div class="baris antara" style="align-items:flex-start">
 		{#if a.place.foto[0]}<img class="thumb" src={a.place.foto[0]} alt="Suasana {a.place.name}" width="56" height="56" loading="lazy" />{/if}
-		<div class="mulur"><h2 class="nama">{a.place.name}</h2><p class="kecil redup" style="font-weight:600">{a.place.area}{a.km !== null ? ` · ${teksJarak(a.km)} dari kamu` : a.place.city ? `, ${a.place.city}` : ''}</p></div>
+		<div class="mulur"><h2 class="nama">{a.place.name}</h2><p class="kecil redup" style="font-weight:600">{a.km !== null && a.km < 100 ? `${a.place.area} · ${teksJarak(a.km)} dari kamu` : teksTempat(a.place.area, a.place.city)}</p></div>
 		<span class={['tanda', { kuning: a.left > 0 }]}>{a.left ? `${a.left} tempat` : 'Penuh'}</span>
 	</div>
-	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
+	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt, a.place.tz)} · {rentang(a.startsAt, a.endsAt, a.place.tz)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
 	<p class="ket">{a.description || TAGS[a.tag as Tag]}</p>
 	<div class="baris host"><Avatar u={a.host} s={36} /><span class="mulur"><b class="kecil">{a.host.nama}, {a.host.umur}</b>{' '}<Gender g={a.hostGender} s={18} /><br /><Trust u={a.host} /></span>{#if !besar}<span class="tanda">{TAGS[a.tag as Tag]}</span>{/if}</div>
 {/snippet}
@@ -67,6 +79,7 @@
 				<a class="akun" href="/akun" aria-label="Akun saya">{#if data.saya}<Avatar u={data.saya} s={48} />{/if}</a>
 			</div>
 			<div class="geser">
+				{#if data.peta.pilihKota}<button class={['chip', 'lonceng', { nyala: !!kota }]} aria-haspopup="dialog" onclick={() => (bukaKota = true)}><Icon n="pin" s={16} fill={kota ? 'var(--kuning)' : 'none'} />{kota?.name ?? 'Pilih kota'}</button>{/if}
 				{#if data.kabari}<button class={['chip', 'lonceng', { nyala: data.area > 0 }]} onclick={() => (kabari = true)}><Icon n="lonceng" s={16} fill={data.area ? 'var(--kuning)' : 'none'} />{data.area ? `${data.area} area` : 'Kabari aku'}</button>{/if}
 				<button class="chip" aria-pressed={kapan === 'hari'} onclick={() => (kapan = kapan === 'hari' ? 'semua' : 'hari')}>Hari ini</button>
 				<button class="chip" aria-pressed={kapan === 'besok'} onclick={() => (kapan = kapan === 'besok' ? 'semua' : 'besok')}>Besok</button>
@@ -83,13 +96,13 @@
 			{#each hasil as a (a.code)}
 				<a class={['kotak item', { aktif: a.code === pilih }]} href="/a/{a.code}" onmouseenter={() => (pilih = a.code)} onfocus={() => (pilih = a.code)}>{@render kartu(a, false)}</a>
 			{:else}
-				<Kosong gambar="peta"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : 'Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.'}</p>
-					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku kalau ada</button>{/if}{/if}</Kosong>
+				<Kosong gambar="peta"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : `${kosong}. Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.`}</p>
+					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku kalau ada</button>{/if}{/if}{#if kota}<button class="teks" onclick={() => setKota(null)}>Lihat seluruh Indonesia</button>{/if}</Kosong>
 			{/each}
 		</div>
 	</section>
 	<section class="petak" aria-label="Peta">
-		<Peta bind:this={peta} bind:pilih style={data.peta.style} center={data.peta.kota[0]} {titik} {saya} zoom={12} muat padBawah={sempit ? 370 : 0} />
+		<Peta bind:this={peta} bind:pilih style={data.peta.style} center={pusat} {titik} {saya} zoom={jauh ? 3.6 : kota ? 11 : 12} muat padBawah={sempit ? 370 : 0} />
 		<div class="alat">
 			<button class="ikon" aria-label="Ke lokasiku" onclick={() => (saya ? peta?.kePosisi(saya) : lokasi())}><Icon n="bidik" /></button>
 			<button class="ikon zum" aria-label="Perbesar peta" onclick={() => peta?.zum(1)}>+</button><button class="ikon zum" aria-label="Perkecil peta" onclick={() => peta?.zum(-1)}>−</button>
@@ -101,13 +114,14 @@
 			<div class="kotak angkat tumpuk" style="gap:10px;padding:14px">{@render kartu(terpilih, true)}
 				<div class="baris"><a class="btn utama mulur" href="/a/{terpilih.code}">{terpilih.host.id === data.saya?.id ? 'Lihat ajakanmu' : terpilih.left ? 'Lihat & gabung' : 'Lihat ajakan'}</a><a class="ikon" style="height:48px;width:48px" href="/a/{terpilih.code}/bagikan" aria-label="Bagikan ajakan"><Icon n="bagi" /></a></div></div>
 		{:else}
-			<b>{saring ? 'Tidak ada yang cocok' : 'Belum ada ajakan di sini'}</b>
+			<b>{saring ? 'Tidak ada yang cocok' : kosong}</b>
 			<p class="kecil">{saring ? 'Coba longgarkan saringannya.' : 'Jadilah yang pertama membuka ajakan.'}</p>
 			{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<div class="baris">{#if data.kabari}<button class="btn mulur" onclick={() => (kabari = true)}>Kabari aku</button>{/if}<a class="btn utama mulur" href="/buat">Buat ajakan</a></div>{/if}
 		{/if}
 	</section>
 </div>
 {#if data.kabari}<KabariAku bind:buka={kabari} />{/if}
+{#if data.peta.pilihKota}<PilihKota bind:buka={bukaKota} {kota} onpilih={setKota} />{/if}
 
 <style>
 	.layar { flex: 1; position: relative; display: flex; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-bottom)); }

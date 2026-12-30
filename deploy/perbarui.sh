@@ -10,4 +10,9 @@ chown -R ngubar:ngubar "$BARU"
 runuser -u ngubar -- env HOME="$BARU" bash -c "cd '$BARU' && npm ci --no-audit --no-fund --loglevel=error && npm run build && npm prune --omit=dev --no-audit --no-fund --loglevel=error"
 rm -rf "$BARU/.npm" "$BARU/.svelte-kit"
 rsync -a --delete "$BARU"/ /opt/ngubar/
-[ "${1:-}" = --tanpa-restart ] || { systemctl restart ngubar; sleep 3; curl -fsS http://127.0.0.1:3000/sehat && echo " · versi baru berjalan"; }
+[ "${1:-}" != --tanpa-restart ] || exit 0
+systemctl restart ngubar
+for _ in $(seq 30); do sleep 1; curl -fsS http://127.0.0.1:3000/sehat >/dev/null 2>&1 && break; done
+curl -fsS http://127.0.0.1:3000/sehat && echo " · versi baru berjalan"
+# Tambahkan kafe yang belum ada. Data yang sudah diubah admin tidak ditimpa.
+runuser -u ngubar -- bash -c 'cd /opt/ngubar && set -a && . /etc/ngubar/env && set +a && node scripts/impor-kafe.mjs --baru'

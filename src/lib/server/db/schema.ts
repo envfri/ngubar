@@ -3,6 +3,7 @@ import {
 	bigserial, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable,
 	primaryKey, text, timestamp, uniqueIndex, uuid
 } from 'drizzle-orm/pg-core';
+import type { Zona } from '../../shared/time.ts';
 
 const geography = customType<{ data: string }>({ dataType: () => 'geography(Point,4326)' });
 const at = (name: string) => timestamp(name, { withTimezone: true });
@@ -95,6 +96,8 @@ export const places = pgTable('places', {
 	city: text('city').notNull().default(''),
 	lat: doublePrecision('lat').notNull(),
 	lng: doublePrecision('lng').notNull(),
+	/** Zona waktu kafe. Jam ajakan memakai zona ini. */
+	tz: text('tz').$type<Zona>().notNull().default('WIB'),
 	geog: geography('geog').generatedAlwaysAs(sql`(ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography)`),
 	source: text('source').notNull().default('manual'),
 	sourceId: text('source_id'),
@@ -105,7 +108,9 @@ export const places = pgTable('places', {
 }, (t) => [
 	uniqueIndex('places_source_uq').on(t.source, t.sourceId),
 	index('places_geog_ix').using('gist', t.geog),
-	index('places_name_trgm').using('gin', sql`${t.name} gin_trgm_ops`)
+	// Harus sama persis dengan TEKS_CARI di places.ts supaya indeksnya terpakai.
+	index('places_cari_trgm').using('gin', sql`(${t.name} || ' ' || ${t.area} || ' ' || ${t.city} || ' ' || ${t.address}) gin_trgm_ops`),
+	index('places_kota_ix').on(t.city, t.area)
 ]);
 
 export const categories = pgTable('categories', {

@@ -42,9 +42,12 @@ export function cardSvg(k: Kartu, kind: JenisKartu, site: string): string {
 		while (ks > s * 0.66 && lebar(k.place.name, ks) > w - s * 3.4) ks--;
 		const kafe = baris(k.place.name, ks, w - s * 3.4, 1)[0];
 		const row = s * 1.75;
+		const kapan = `${hariLengkap(k.startsAt, k.place.tz)} · ${rentang(k.startsAt, k.endsAt, k.place.tz)}`;
+		let kw = s * 0.86;
+		while (kw > s * 0.6 && lebar(kapan, kw) > w - s * 3.4) kw--;
 		return `<rect x="${x}" y="${y}" width="${w}" height="${row * 3 + s * 1.1}" rx="${s * 0.9}" fill="#fff" stroke="#13231C" stroke-width="5"/>
 ${ikon('pin', x + s * 0.8, y + s * 0.85, s * 1.15)}${T(x + s * 2.5, y + s * 1.8, ks, 800, kafe)}
-${ikon('jam', x + s * 0.8, y + s * 0.85 + row, s * 1.15)}${T(x + s * 2.5, y + s * 1.8 + row, s * 0.86, 700, `${hariLengkap(k.startsAt)} · ${rentang(k.startsAt, k.endsAt)}`)}
+${ikon('jam', x + s * 0.8, y + s * 0.85 + row, s * 1.15)}${T(x + s * 2.5, y + s * 1.8 + row, kw, 700, kapan)}
 ${ikon('orang', x + s * 0.8, y + s * 0.85 + row * 2, s * 1.15)}${T(x + s * 2.5, y + s * 1.8 + row * 2, s * 0.86, 700, `${AUDIENCE[k.audience]} · 18+`)}`;
 	};
 	const label = `${site.toUpperCase()} · NGOPI BARENG`;

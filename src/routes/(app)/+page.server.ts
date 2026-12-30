@@ -11,5 +11,5 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		openInvitations(locals.user!),
 		db.select({ id: t.categories.id, name: t.categories.name, status: t.categories.status }).from(t.categories).where(ne(t.categories.status, 'off')).orderBy(asc(t.categories.sort))
 	]);
-	return { area: (await myAreas(locals.user!.id)).length, kabari: c.notify.areaAlerts, ajakan, kategori, peta: { style: c.map.styleUrl, kota: c.map.cities, radius: c.map.defaultRadiusKm }, baru: url.searchParams.has('baru') };
+	return { area: (await myAreas(locals.user!.id)).length, kabari: c.notify.areaAlerts, ajakan, kategori, peta: { style: c.map.styleUrl, nasional: c.map.nationwide, pusat: c.map.cities[0], pilihKota: c.map.nationwide || c.map.cities.length > 1, radius: c.map.defaultRadiusKm }, baru: url.searchParams.has('baru') };
 };

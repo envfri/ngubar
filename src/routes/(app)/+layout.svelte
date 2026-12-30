@@ -64,7 +64,7 @@
 	{/if}
 </div>
 <div aria-live="polite" class="tempat-toast">
-	{#if toast}<button class="toast" onclick={() => { const u = toast!.url; toast = null; goto(u); }}><b>{toast.title}</b><span>{toast.body}</span></button>{/if}
+	{#if toast}<div class="toast"><button onclick={() => { const u = toast!.url; toast = null; goto(u); }}><b>{toast.title}</b><span>{toast.body}</span></button><button class="tutup" aria-label="Tutup kabar" onclick={() => (toast = null)}><Icon n="tutup" s={18} /></button></div>{/if}
 </div>
 
 <style>
@@ -88,8 +88,10 @@
 	.bawah .plus { flex: none; width: 64px; margin: 0 4px 8px; background: var(--kuning); color: var(--tinta); border: var(--b); border-radius: 18px; box-shadow: var(--bayang); }
 	.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: var(--merah-muda); border-bottom: var(--b); font-size: 14px; font-weight: 700; }
 	.status.kuning { background: #ffe9bf; }
-	.tempat-toast { position: fixed; z-index: 60; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
-	.toast { pointer-events: auto; width: 100%; max-width: 420px; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--tinta); color: #fff; border: 2px solid var(--kuning); border-radius: 16px; font-size: 14px; }
+	/* Di bawah kepala halaman, supaya tombol kembali dan menu tetap bisa ditekan. */
+	.tempat-toast { position: fixed; z-index: 60; top: calc(76px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
+	.toast { pointer-events: auto; width: 100%; max-width: 420px; display: flex; background: var(--tinta); color: #fff; border: 2px solid var(--kuning); border-radius: 16px; font-size: 14px; }
+	.toast button { background: none; border: 0; color: inherit; font-size: inherit; text-align: left; } .toast button:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 0 12px 16px; } .toast .tutup { flex: none; width: 48px; display: grid; place-items: center; }
 	.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	@media (min-width: 900px) { .atas { display: flex; } .bawah { display: none; } .isi { padding-bottom: 0; } .app.panel { height: 100dvh; overflow: hidden; } .panel > .isi { min-height: 0; overflow-y: auto; } .tempat-toast { justify-content: flex-end; top: 88px; right: 24px; } }
 </style>

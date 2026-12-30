@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (pesan.length) await markRead(inv.raw.id, u.id, pesan.at(-1)!.id);
 	const orang = await publicUsers([...ps.map((p) => p.userId), ...pesan.flatMap((p) => (p.userId ? [p.userId] : []))]);
 	return {
-		ruang: await ruangChat(u.id, c), code: params.code, kafe: inv.place.name, startsAt: inv.raw.startsAt, endsAt: inv.raw.endsAt, hostId: inv.raw.hostId, buka: chatOpen(inv.raw, c.safety.chatCloseHours), tutup: chatClosesAt(inv.raw, c.safety.chatCloseHours),
+		ruang: await ruangChat(u.id, c), code: params.code, kafe: inv.place.name, tz: inv.place.tz, startsAt: inv.raw.startsAt, endsAt: inv.raw.endsAt, hostId: inv.raw.hostId, buka: chatOpen(inv.raw, c.safety.chatCloseHours), tutup: chatClosesAt(inv.raw, c.safety.chatCloseHours),
 		jamTutup: c.safety.chatCloseHours, hariFoto: c.storage.photoDays, anggota: ps.filter((p) => p.status === 'joined').map((p) => p.userId), sampai: ps.some((p) => p.userId === u.id && p.arrivedAt), orang: Object.fromEntries(orang), pesan
 	};
 };

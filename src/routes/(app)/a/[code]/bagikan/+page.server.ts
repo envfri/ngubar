@@ -8,5 +8,5 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	if (!inv || inv.raw.status === 'removed') error(404, 'Tidak ditemukan');
 	const a = inv.card;
 	return { code: a.code, kafe: a.place.name, link: `${env.origin}/a/${a.code}`, baru: url.searchParams.has('baru'), milikku: inv.raw.hostId === locals.user!.id,
-		teks: `${a.description || 'Ngopi bareng, yuk!'}\n${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}` };
+		teks: `${a.description || 'Ngopi bareng, yuk!'}\n${a.place.name}, ${hariRelatif(a.startsAt, a.place.tz)} ${rentang(a.startsAt, a.endsAt, a.place.tz)}` };
 };

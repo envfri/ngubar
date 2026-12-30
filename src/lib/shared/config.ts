@@ -69,6 +69,7 @@ export const configSchema = z.object({
 		allowPhotos: z.boolean().default(false),
 		googlePhotos: z.boolean().default(true),
 		googleMonthlyLimit: int(0, 1000000).default(9000),
+		nationwide: z.boolean().default(true),
 		cities: z.array(kotaSchema).min(1).max(30)
 			.default([{ name: 'Jakarta Selatan', lat: -6.2441, lng: 106.8229, radiusKm: 13 }])
 	}).prefault({}),

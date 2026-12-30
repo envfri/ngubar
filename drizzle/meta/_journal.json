@@ -57,6 +57,13 @@
       "when": 1798628742255,
       "tag": "0007_email_log",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798629134292,
+      "tag": "0008_indonesia",
+      "breakpoints": true
     }
   ]
 }

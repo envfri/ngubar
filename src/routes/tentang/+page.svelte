@@ -16,7 +16,7 @@
 		['Apakah berbayar?', 'Tidak. Semua fiturnya gratis dan dikelola non-profit. Di kafe, tiap orang membayar pesanannya sendiri.'],
 		['Apakah ini aplikasi kencan?', 'Bukan. Tidak ada swipe atau pencocokan pasangan. Tujuannya ngobrol, kerja bareng, bertukar cerita, atau main board game sambil ngopi.'],
 		['Harus berdua?', `Tidak harus. Host menentukan jumlah tamunya, dari satu sampai ${data.tamu} orang. Ada juga ajakan khusus cewek atau khusus cowok.`],
-		['Kota mana saja yang sudah ada?', `Sekarang ajakan bisa dibuat di ${kota}. Kota lain menyusul.`],
+		['Kota mana saja yang sudah ada?', data.nasional ? `Seluruh Indonesia. Sudah ada ${data.nasional.kafe.toLocaleString('id-ID')} kafe di ${data.nasional.kota} kota dan kabupaten. Kalau kafemu belum ada, kamu bisa mengusulkannya.` : `Sekarang ajakan bisa dibuat di ${kota}. Kota lain menyusul.`],
 		...(data.linkedin ? [['Kenapa diminta username LinkedIn?', 'Supaya orang yang kamu temui jelas siapa. Tautannya hanya terlihat oleh teman seajakanmu dan admin, tidak ke semua pengguna.']] : []),
 		['Perlu memasang aplikasi?', 'Tidak. Cukup dibuka di browser HP atau komputer. Kalau mau, bisa dipasang ke layar utama HP supaya terasa seperti aplikasi.'],
 		['Siapa yang boleh ikut?', `Siapa saja yang berusia ${data.usia} tahun ke atas dan setuju dengan Aturan Main.`]

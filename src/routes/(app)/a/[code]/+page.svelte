@@ -11,22 +11,23 @@
 	import Peta from '#lib/ui/Peta.svelte';
 	import Seo from '#lib/ui/Seo.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
-	import { AUDIENCE, TAGS, type Tag } from '#lib/shared/rules.ts';
+	import { AUDIENCE, TAGS, type Tag, teksTempat } from '#lib/shared/rules.ts';
 	import { hariLengkap, hariRelatif, jam, rentang } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	const a = $derived(data.a), url = $derived(`${data.origin}/a/${a.code}`);
 	let lapor = $state(false), batal = $state(false), siap = $state(false), tersalin = $state(false);
 	const lewat = $derived(new Date(a.endsAt) < new Date()), mulai = $derived(new Date(a.startsAt) < new Date());
+	const z = $derived(a.place.tz);
 	const buka = $derived(a.status === 'open' && !lewat);
 	// Tanpa "besok" atau "hari ini", karena pratinjau tautan disimpan lama oleh aplikasi chat.
-	const uraian = $derived(`${a.description || TAGS[a.tag as Tag]} ${buka ? `${rentang(a.startsAt, a.endsAt)} WIB, diajak ${a.host.nama.replace(/\.$/, '')}. ${a.left ? `Masih ada ${a.left} tempat.` : 'Sudah penuh, tersedia daftar tunggu.'}` : a.status === 'cancelled' ? 'Ajakan ini dibatalkan.' : 'Ajakan ini sudah selesai.'}`);
-	const rencana = $derived(`Aku mau ngopi di ${a.place.name}${a.place.area ? `, ${a.place.area}` : ''}, ${hariLengkap(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, bareng ${data.peserta.filter((p) => p.u.id !== data.saya?.id).map((p) => p.u.nama).join(', ') || 'teman dari ' + data.situs.nama}. Kalau aku belum berkabar setelah itu, tolong telepon aku ya.`);
+	const uraian = $derived(`${a.description || TAGS[a.tag as Tag]} ${buka ? `${rentang(a.startsAt, a.endsAt, z)}, diajak ${a.host.nama.replace(/\.$/, '')}. ${a.left ? `Masih ada ${a.left} tempat.` : 'Sudah penuh, tersedia daftar tunggu.'}` : a.status === 'cancelled' ? 'Ajakan ini dibatalkan.' : 'Ajakan ini sudah selesai.'}`);
+	const rencana = $derived(`Aku mau ngopi di ${a.place.name}${a.place.area ? `, ${a.place.area}` : ''}, ${hariLengkap(a.startsAt, z)} ${rentang(a.startsAt, a.endsAt, z)}, bareng ${data.peserta.filter((p) => p.u.id !== data.saya?.id).map((p) => p.u.nama).join(', ') || 'teman dari ' + data.situs.nama}. Kalau aku belum berkabar setelah itu, tolong telepon aku ya.`);
 	async function kabari() {
 		try { if (navigator.share) await navigator.share({ text: rencana }); else { await navigator.clipboard.writeText(rencana); tersalin = true; setTimeout(() => (tersalin = false), 3000); } } catch { /* dibatalkan pengguna */ }
 	}
 	const lain = $derived(data.peserta.filter((p) => p.u.id !== data.saya?.id));
 </script>
-<Seo judul="Ngopi bareng di {a.place.name}, {hariLengkap(a.startsAt)}" uraian={uraian} gambar="/a/{a.code}/kartu?jenis=og&v={a.status}-{a.left}" alt="Kartu ajakan ngopi di {a.place.name}" rahasia />
+<Seo judul="Ngopi bareng di {a.place.name}, {hariLengkap(a.startsAt, z)}" uraian={uraian} gambar="/a/{a.code}/kartu?jenis=og&v={a.status}-{a.left}" alt="Kartu ajakan ngopi di {a.place.name}" rahasia />
 
 <div class="petak"><Peta style={data.peta.style} center={a.place} zoom={15} padAtas={50} interaktif={false} titik={[{ id: 'x', lat: a.place.lat, lng: a.place.lng, label: '', aria: a.place.name }]} />
 	<div class="baris antara atasnya">
@@ -39,11 +40,11 @@
 		<div class="tumpuk rapat">
 			<span class="baris bungkus"><span class="tanda gelap">{TAGS[a.tag as Tag].toUpperCase()}</span>{#if a.status === 'cancelled'}<span class="tanda merah">Dibatalkan</span>{:else if !buka}<span class="tanda">Selesai</span>{:else if mulai}<span class="tanda hijau">Sedang berlangsung</span>{/if}{#if a.place.partner}<span class="tanda biru">Kafe sahabat</span>{/if}</span>
 			<h1>{a.place.name}</h1>
-			<p class="redup kecil" style="font-weight:600">{[a.place.address, a.place.area, a.place.city].filter(Boolean).join(', ')}</p>
+			<p class="redup kecil" style="font-weight:600">{teksTempat(a.place.address, a.place.area, a.place.city)}</p>
 		</div>
 		<FotoKafe tempat={a.place} boleh={!data.tamu && data.bolehFoto} google={data.google} />
 		<dl class="kisi">
-			<div><dt>Tanggal</dt><dd>{hariLengkap(a.startsAt)}</dd></div><div><dt>Jam</dt><dd>{rentang(a.startsAt, a.endsAt)}</dd></div>
+			<div><dt>Tanggal</dt><dd>{hariLengkap(a.startsAt, z)}</dd></div><div><dt>Jam</dt><dd>{rentang(a.startsAt, a.endsAt, z)}</dd></div>
 			<div><dt>Terbuka untuk</dt><dd>{AUDIENCE[a.audience]}</dd></div><div><dt>Tempat tersisa</dt><dd>{a.left ? `${a.left} dari ${a.guests} orang` : 'Penuh'}</dd></div>
 		</dl>
 		{#if a.description}<p style="font-size:16px">“{a.description}”</p>{/if}
@@ -93,7 +94,7 @@
 			{:else if buka}{#if data.tunggu && 'jumlah' in data.tunggu}<p class="mini tengah"><b>{data.tunggu.jumlah} orang di daftar tunggu.</b></p>{/if}<p class="mini redup tengah">Tempat dan jam terkunci. Untuk mengubahnya, batalkan lalu buat ajakan baru.</p>
 			{:else if a.status === 'completed'}<a class={['btn penuh', { utama: !data.aman && !data.bingkai }]} href="/buat?dari={a.code}"><Icon n="ulang" />Ngopi lagi di sini</a>{/if}
 		{:else if data.me?.status === 'waiting' && data.tunggu?.sampai}
-			<p class="pesan oke"><b>Tempatnya terbuka untukmu.</b> Ambil sebelum pukul {jam(data.tunggu.sampai)}, setelah itu ditawarkan ke orang berikutnya.</p>
+			<p class="pesan oke"><b>Tempatnya terbuka untukmu.</b> Ambil sebelum pukul {jam(data.tunggu.sampai, z)} {z}, setelah itu ditawarkan ke orang berikutnya.</p>
 			<button class="btn utama penuh" onclick={() => (siap = true)}>Ambil tempat</button><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Lewati</button></form>
 		{:else if data.me?.status === 'waiting'}
 			<p class="pesan">Kamu nomor {data.tunggu?.ke} di daftar tunggu. Kalau ada yang batal, kami kabari dan tempatnya ditahan sebentar untukmu.</p><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Keluar dari daftar tunggu</button></form>
@@ -111,7 +112,7 @@
 </main>
 
 <Lembar bind:buka={siap} judul="Sebelum gabung">
-	<ul class="cek"><li>Host-nya {a.host.nama}, {a.host.umur} <Gender g={a.hostGender} /></li><li>Aku datang {hariRelatif(a.startsAt).toLowerCase()} jam {rentang(a.startsAt, a.endsAt)}.</li><li>Aku ketemu di dalam {a.place.name}, tidak pindah tempat.</li><li>Kalau batal, aku kabari lewat aplikasi. Tidak datang tanpa kabar tercatat di profil.</li></ul>
+	<ul class="cek"><li>Host-nya {a.host.nama}, {a.host.umur} <Gender g={a.hostGender} /></li><li>Aku datang {hariRelatif(a.startsAt, z).toLowerCase()} jam {rentang(a.startsAt, a.endsAt, z)}.</li><li>Aku ketemu di dalam {a.place.name}, tidak pindah tempat.</li><li>Kalau batal, aku kabari lewat aplikasi. Tidak datang tanpa kabar tercatat di profil.</li></ul>
 	<form method="POST" action="?/gabung" {@attach enhance(() => async ({ update }) => { siap = false; await update(); })}><button class="btn utama penuh">{a.needsApproval ? 'Kirim permintaan' : 'Ya, aku gabung'}</button></form>
 </Lembar>
 <Lembar bind:buka={batal} judul={data.me?.isHost ? 'Batalkan ajakan?' : 'Batal datang?'}>
