@@ -60,9 +60,9 @@ export async function masuk(p, prov, nama, email, next = '') {
 	await p.fill('[name=name]', nama); await p.fill('[name=email]', email); await p.click('button');
 	await p.waitForURL((u) => u.origin === ORIGIN);
 }
-export async function daftar(p, { lahir = '1998-03-14', nomor, gender = 'cowok', nama } = {}) {
+export async function daftar(p, { lahir = '1998-03-14', nomor, gender = 'cowok', nama, linkedin = 'uji-' + nomor.slice(-7) } = {}) {
 	if (nama) await p.fill('[name=nama]', nama);
-	await p.fill('[name=lahir]', lahir); await p.fill('[name=nomor]', nomor); await p.locator(`input[name=gender][value=${gender}]`).check({ force: true }); await p.check('[name=setuju]');
+	await p.fill('[name=linkedin]', linkedin); await p.fill('[name=lahir]', lahir); await p.fill('[name=nomor]', nomor); await p.locator(`input[name=gender][value=${gender}]`).check({ force: true }); await p.check('[name=setuju]');
 	await p.click('text=Mulai ngubar'); await p.waitForURL((u) => u.pathname !== '/daftar');
 }
 export const besok = () => new Date(Date.now() + 7 * 36e5 + 864e5).toISOString().slice(0, 10);
@@ -83,12 +83,11 @@ export const id = async (email) => (await sql`select id from users where email =
 export const totp = (s, d = 0) => { let b = ''; for (const c of s) b += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'); const k = Buffer.from(b.match(/.{8}/g).map((x) => parseInt(x, 2))), m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + d)); const h = createHmac('sha1', k).update(m).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
 export const tunggu = async (f, ms = 8000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('Terlalu lama menunggu: ' + f); await new Promise((r) => setTimeout(r, 200)); } };
 let nomor = 0;
-/** Akun lengkap dengan Google dan LinkedIn bernama sama. */
+/** Akun lengkap: masuk dengan Google, isi data dan username LinkedIn. */
 export async function akun(nama, email, o = {}) {
 	const p = await orang(o.ctx);
 	await masuk(p, 'google', nama, email);
-	await daftar(p, { nomor: `08120000${String(1000 + nomor++)}`, gender: o.gender ?? 'cowok' });
-	if (o.linkedin !== false) await masuk(p, 'linkedin', o.linkedin ?? nama, email);
+	await daftar(p, { nomor: `08120000${String(1000 + nomor++)}`, gender: o.gender ?? 'cowok', ...(o.linkedin ? { linkedin: o.linkedin } : {}) });
 	return p;
 }
 export async function buat(p, o = {}) {

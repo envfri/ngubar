@@ -8,10 +8,10 @@ import { getConfig } from '#lib/server/config.ts';
 import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 80), s = url.searchParams.get('saring') ?? 'semua', hal = Math.max(1, Number(url.searchParams.get('hal')) || 1), d = q.replace(/\D/g, '').replace(/^(62|0)/, '');
-	const rows = await db.select({ u: t.users, li: sql<boolean>`exists(select 1 from identities i where i.user_id = users.id and i.provider = 'linkedin')`, go: sql<boolean>`exists(select 1 from identities i where i.user_id = users.id and i.provider = 'google')`, lap: sql<number>`(select count(*)::int from reports r where r.reported_id = users.id and r.status <> 'dismissed')` }).from(t.users)
+	const rows = await db.select({ u: t.users, go: sql<boolean>`exists(select 1 from identities i where i.user_id = users.id and i.provider = 'google')`, lap: sql<number>`(select count(*)::int from reports r where r.reported_id = users.id and r.status <> 'dismissed')` }).from(t.users)
 		.where(and(isNotNull(t.users.onboardedAt), q ? or(ilike(t.users.fullName, `%${q}%`), ilike(t.users.email, `%${q}%`), d.length >= 5 ? ilike(t.users.phone, `%${d}%`) : undefined) : undefined,
-			s === 'nama' ? eq(t.users.nameMatch, 'mismatch') : s === 'masalah' ? or(eq(t.users.hidden, true), sql`${t.users.status} <> 'active'`) : undefined)).orderBy(desc(t.users.onboardedAt)).limit(51).offset((hal - 1) * 50);
-	return { bolehBuat: locals.user!.role === 'owner' && (await getConfig()).account.localLogin, q, s, hal, lanjut: rows.length > 50, rows: rows.slice(0, 50).map(({ u, li, go, lap }) => ({ go, id: u.id, nama: u.fullName, email: u.email, umur: umur(u.birthDate), status: u.status, hidden: u.hidden, match: u.nameMatch, li, lap, at: u.onboardedAt!, seen: u.lastSeenAt, role: u.role })) };
+			s === 'masalah' ? or(eq(t.users.hidden, true), sql`${t.users.status} <> 'active'`) : undefined)).orderBy(desc(t.users.onboardedAt)).limit(51).offset((hal - 1) * 50);
+	return { bolehBuat: locals.user!.role === 'owner' && (await getConfig()).account.localLogin, q, s, hal, lanjut: rows.length > 50, rows: rows.slice(0, 50).map(({ u, go, lap }) => ({ go, id: u.id, nama: u.fullName, email: u.email, umur: umur(u.birthDate), status: u.status, hidden: u.hidden, cek: u.linkedinCek, lap, at: u.onboardedAt!, seen: u.lastSeenAt, role: u.role })) };
 };
 export const actions: Actions = {
 	buat: async ({ request, locals }) => {

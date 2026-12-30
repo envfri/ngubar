@@ -5,11 +5,13 @@ import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
 import { consentAll } from '#lib/server/legal.ts';
 import { aman } from '#lib/server/next.ts';
+import { antreLinkedin, periksaLinkedin } from '#lib/server/linkedin.ts';
+import { namaSah } from '#lib/shared/names.ts';
 import { providerReady } from '#lib/server/oidc.ts';
 import { allow } from '#lib/server/ratelimit.ts';
 import { saveImage } from '#lib/server/storage.ts';
 import { passTurnstile, turnstileKey } from '#lib/server/turnstile.ts';
-import { denied, deny, identitiesOf, refreshNameMatch } from '#lib/server/users.ts';
+import { denied, deny, identitiesOf } from '#lib/server/users.ts';
 import { normalNomor } from '#lib/shared/rules.ts';
 import { umur, wibDate } from '#lib/shared/time.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,8 +23,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const ids = await identitiesOf(u.id), c = await getConfig();
 	return {
 		next, nama: u.fullName, email: u.email, sitekey: await turnstileKey(), minAge: c.account.minAge, site: c.site.name, maks: wibDate(new Date()),
-		akun: ids.map((i) => ({ p: i.provider, nama: i.name, foto: !!i.picture })), google: await providerReady('google'), linkedin: await providerReady('linkedin'),
-		perluCocok: c.account.namesMustMatch, galat: url.searchParams.get('galat')
+		akun: ids.map((i) => ({ p: i.provider, nama: i.name, foto: !!i.picture })), google: await providerReady('google'),
+		wajibLinkedin: c.account.requireLinkedin, galat: url.searchParams.get('galat')
 	};
 };
 const FOTO = ['googleusercontent.com', 'licdn.com'];
@@ -38,10 +40,10 @@ export const actions: Actions = {
 		if (!u) redirect(303, '/masuk');
 		if (u.onboardedAt) redirect(303, '/');
 		const f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').trim();
-		const v = { nama: s('nama').replace(/\s+/g, ' '), email: s('email').toLowerCase(), lahir: s('lahir'), nomor: s('nomor'), gender: s('gender') };
+		const v = { nama: s('nama').replace(/\s+/g, ' '), email: s('email').toLowerCase(), lahir: s('lahir'), nomor: s('nomor'), gender: s('gender'), linkedin: s('linkedin').slice(0, 300) };
 		if (!allow(`daftar:${getClientAddress()}`, 20, 600)) return fail(429, { v, errors: {} as Record<string, string>, message: 'Terlalu sering mencoba. Tunggu beberapa menit.' });
 		const c = await getConfig(), errors: Record<string, string> = {};
-		if (v.nama.length < 3 || v.nama.length > 80 || !/\p{L}/u.test(v.nama) || /\d|[<>@]/.test(v.nama)) errors.nama = 'Isi nama lengkapmu.';
+		if (!namaSah(v.nama)) errors.nama = 'Isi nama lengkapmu.';
 		const email = u.email ?? v.email;
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'Isi email yang benar.';
 		else if (!u.email && (await db.select({ id: t.users.id }).from(t.users).where(sql`lower(${t.users.email}) = ${email}`)).length) errors.email = 'Email ini sudah dipakai akun lain.';
@@ -50,6 +52,8 @@ export const actions: Actions = {
 		if (!['cewek', 'cowok', 'rahasia'].includes(v.gender)) errors.gender = 'Pilih salah satu.';
 		const usia = umur(v.lahir);
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(v.lahir) || Number.isNaN(Date.parse(v.lahir)) || usia < 0 || usia > 110) errors.lahir = 'Isi tanggal lahirmu.';
+		let li: string | null = null;
+		if (v.linkedin || c.account.requireLinkedin) { const r = await periksaLinkedin(u, v.nama, v.linkedin); if (r.ok) li = r.linkedin; else errors.linkedin = r.message; }
 		if (f.get('setuju') !== 'on') errors.setuju = 'Centang dulu untuk melanjutkan.';
 		if (!Object.keys(errors).length && !(await passTurnstile(f, getClientAddress()))) errors.robot = 'Pemeriksaan anti-robot belum lolos. Coba lagi.';
 		if (Object.keys(errors).length) return fail(400, { v, errors, message: '' });
@@ -68,7 +72,8 @@ export const actions: Actions = {
 		if (f.get('foto') === 'on' && pic) try { avatarKey = await fotoAkun(pic, u.id); } catch (e) { console.error('Foto akun gagal diambil:', (e as Error).message); }
 		await db.update(t.users).set({ fullName: v.nama, email, birthDate: v.lahir, phone: nomor, gender: v.gender === 'rahasia' ? null : (v.gender as 'cewek' | 'cowok'), avatarKey, onboardedAt: new Date() }).where(eq(t.users.id, u.id));
 		await consentAll(u.id);
-		await refreshNameMatch(u.id);
+		// Kalau username-nya baru saja direbut orang lain, pendaftaran tetap jadi dan kolomnya diminta lagi di aplikasi.
+		if (li) await antreLinkedin(u, li, v.nama).catch((e) => console.error('LinkedIn belum tersimpan:', (e as Error).message));
 		redirect(303, aman(url.searchParams.get('next')) === '/' ? '/?baru=1' : aman(url.searchParams.get('next')));
 	}
 };

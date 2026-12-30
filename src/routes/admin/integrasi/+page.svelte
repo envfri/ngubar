@@ -3,7 +3,6 @@
 	let { data, form } = $props();
 	type K = keyof typeof data.ada;
 	const G: { j: string; d: string; k: [K, string][]; uji?: [string, string] }[] = $derived([
-		{ j: 'LinkedIn', d: `Buat aplikasi di LinkedIn Developers, tambahkan produk “Sign In with LinkedIn using OpenID Connect”, dan daftarkan alamat balik: ${data.origin}/auth/linkedin/callback`, k: [['LINKEDIN_CLIENT_ID', 'Client ID'], ['LINKEDIN_CLIENT_SECRET', 'Client secret']] },
 		{ j: 'Google', d: `Buat OAuth client jenis Web di Google Cloud Console, dan daftarkan alamat balik: ${data.origin}/auth/google/callback`, k: [['GOOGLE_CLIENT_ID', 'Client ID'], ['GOOGLE_CLIENT_SECRET', 'Client secret']] },
 		{ j: 'Mailketing', d: (data.kredit === null ? '' : `Sisa kredit ${data.kredit.toLocaleString('id-ID')} email. `) + (data.dari ? `Mengirim dari ${data.dari}. Domainnya harus terverifikasi di Mailketing.` : 'Isi alamat pengirim di Konfigurasi, dan verifikasi domainnya di Mailketing. Token ada di menu Pengaturan, API Email.'), k: [['MAILKETING_TOKEN', 'API token v2']], uji: ['email', 'Kirim email uji'] },
 		{ j: 'Foto Google Maps', d: `Foto kafe tampil langsung dari Google, tidak disimpan. Bulan ini ${data.foto.n.toLocaleString('id-ID')} dari batas ${data.foto.batas.toLocaleString('id-ID')} tampilan; 10.000 pertama gratis. Di Google Cloud, aktifkan Maps JavaScript API, Places UI Kit, dan Places API (New), lalu batasi kunci ke situs ${data.origin}/* karena kunci ini terlihat di browser.`, k: [['GOOGLE_MAPS_KEY', 'API key']] },

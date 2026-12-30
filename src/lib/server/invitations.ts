@@ -8,10 +8,10 @@ import { db, t, type Db } from './db/index.ts';
 import type { Category, Invitation, Place, User } from './db/schema.ts';
 import { notify } from './notify.ts';
 import { placePhotos } from './places.ts';
-import { activeNow, blockedIds, identitiesOf, publicUsers, trustOf, type PublicUser } from './users.ts';
+import { activeNow, blockedIds, halanganLinkedin, publicUsers, type PublicUser } from './users.ts';
 import { addSystem } from './chat.ts';
 
-export type Fail = { ok: false; message: string; errors?: Record<string, string>; fix?: 'tautkan' };
+export type Fail = { ok: false; message: string; errors?: Record<string, string>; fix?: 'linkedin' };
 const no = (message: string, x: Partial<Fail> = {}): Fail => ({ ok: false, message, ...x });
 export const waktu = (i: { startsAt: Date; endsAt: Date }) => `${hariRelatif(i.startsAt)} ${rentang(i.startsAt, i.endsAt)}`;
 
@@ -81,8 +81,8 @@ export type NewInvitation = DraftAjakan & { placeId: string; categoryId: string;
 export async function createInvitation(host: User, n: NewInvitation, c: Config): Promise<{ ok: true; code: string } | Fail> {
 	const act = activeNow(host);
 	if (!act.ok) return no(act.message);
-	const tr = trustOf(host, await identitiesOf(host.id), c.account);
-	if (!tr.canHost) return no(alasanTautan(tr.why), { fix: 'tautkan' });
+	const li = halanganLinkedin(host, c.account);
+	if (li) return no(li.message, li.isi ? { fix: 'linkedin' } : {});
 	const [cat] = await db.select().from(t.categories).where(eq(t.categories.id, n.categoryId));
 	if (!cat || cat.status !== 'active') return no('Kategori ini belum dibuka.');
 	if (umur(host.birthDate) < cat.minAge) return no(`Kategori ini untuk ${cat.minAge} tahun ke atas.`);
@@ -90,7 +90,6 @@ export async function createInvitation(host: User, n: NewInvitation, c: Config):
 	const [p] = /^[0-9a-f-]{36}$/.test(n.placeId) ? await db.select().from(t.places).where(eq(t.places.id, n.placeId)) : [];
 	if (!p || p.status !== 'active') errors.place = 'Pilih kafe dari daftar.';
 	else if (!inOpenCity(p, c)) errors.place = 'Kafe ini di luar kota yang sudah dibuka.';
-	if (n.guests === 1 && !tr.canDuo) errors.guests = 'Ajakan berdua hanya untuk akun yang LinkedIn-nya tertaut dan namanya cocok.';
 	if (Object.keys(errors).length) return no('Ada isian yang perlu diperbaiki.', { errors });
 	return db.transaction(async (tx) => {
 		await tx.select({ id: t.users.id }).from(t.users).where(eq(t.users.id, host.id)).for('update');
@@ -110,33 +109,26 @@ async function clash(d: Db, userId: string, a: Date, b: Date) {
 		.where(and(eq(t.participants.userId, userId), eq(t.participants.status, 'joined'), eq(t.invitations.status, 'open'), lt(t.invitations.startsAt, b), gt(t.invitations.endsAt, a))).limit(1);
 	return r.length > 0;
 }
-export const alasanTautan = (why: string | null) =>
-	why === 'linkedin' ? 'Hubungkan LinkedIn dulu.' : why === 'google' ? 'Hubungkan Google dulu.' : 'Nama di Google dan LinkedIn belum cocok. Admin sedang meninjaunya.';
-
 /** Alasan pengguna tidak bisa gabung, atau null bila boleh. Dipakai untuk tampilan dan diperiksa ulang saat gabung. */
-export function joinBlocker(u: User, i: Invitation, cat: Category, linked: { provider: 'google' | 'linkedin' }[], c: Config): Fail | null {
+export function joinBlocker(u: User, i: Invitation, cat: Category, c: Config): Fail | null {
 	const act = activeNow(u);
 	if (!act.ok) return no(act.message);
 	if (i.status !== 'open' || i.endsAt <= new Date()) return no('Ajakan ini sudah ditutup.');
 	if (umur(u.birthDate) < cat.minAge) return no(`Ajakan ini untuk ${cat.minAge} tahun ke atas.`);
 	if (i.audience !== 'bebas' && i.audience !== u.gender) return no(`Ajakan ini khusus ${i.audience}.`);
-	if (i.guests === 1) {
-		const tr = trustOf(u, linked, c.account);
-		if (!tr.canDuo) return no(`Ajakan berdua hanya untuk akun yang LinkedIn-nya tertaut dan namanya cocok. ${alasanTautan(tr.why)}`, { fix: 'tautkan' });
-	}
-	return null;
+	const li = halanganLinkedin(u, c.account);
+	return li ? no(li.message, li.isi ? { fix: 'linkedin' } : {}) : null;
 }
 
 export async function join(u: User, codeStr: string, c: Config): Promise<{ ok: true; status: 'joined' | 'pending' } | Fail> {
 	const inv = await getInvitation(codeStr);
 	if (!inv) return no('Ajakan tidak ditemukan.');
 	if ((await blockedIds(u.id)).has(inv.raw.hostId)) return no('Ajakan tidak ditemukan.');
-	const linked = await identitiesOf(u.id);
 	const r = await db.transaction(async (tx): Promise<{ ok: true; status: 'joined' | 'pending' } | Fail> => {
 		// Kunci baris ajakan supaya dua orang tidak merebut tempat terakhir bersamaan.
 		const [i] = await tx.select().from(t.invitations).where(eq(t.invitations.id, inv.raw.id)).for('update');
 		if (i.hostId === u.id) return no('Ini ajakanmu sendiri.');
-		const b = joinBlocker(u, i, inv.category, linked, c);
+		const b = joinBlocker(u, i, inv.category, c);
 		if (b) return b;
 		const ps = await participantsOf(i.id, tx), me = ps.find((p) => p.userId === u.id);
 		if (me?.status === 'joined' || me?.status === 'pending') return { ok: true, status: me.status };
@@ -211,11 +203,10 @@ export async function wait(u: User, codeStr: string, c: Config): Promise<{ ok: t
 	const inv = await getInvitation(codeStr);
 	if (!inv || (await blockedIds(u.id)).has(inv.raw.hostId)) return no('Ajakan tidak ditemukan.');
 	if (!c.invite.waitlist) return no('Daftar tunggu sedang ditutup.');
-	const linked = await identitiesOf(u.id);
 	return db.transaction(async (tx): Promise<{ ok: true } | Fail> => {
 		const [i] = await tx.select().from(t.invitations).where(eq(t.invitations.id, inv.raw.id)).for('update');
 		if (i.hostId === u.id) return no('Ini ajakanmu sendiri.');
-		const b = joinBlocker(u, i, inv.category, linked, c);
+		const b = joinBlocker(u, i, inv.category, c);
 		if (b) return b;
 		if (i.startsAt <= new Date()) return no('Ajakannya sudah mulai.');
 		const ps = await participantsOf(i.id, tx), me = ps.find((p) => p.userId === u.id);
@@ -302,7 +293,7 @@ export async function completeInvitation(i: Invitation, c: Config) {
 		const [cat] = await db.select().from(t.categories).where(eq(t.categories.id, i.categoryId));
 		const week = 7 * 864e5, startsAt = new Date(i.startsAt.getTime() + week), endsAt = new Date(i.endsAt.getTime() + week);
 		// Ulangi hanya bila host dan tempatnya masih memenuhi aturan yang berlaku sekarang.
-		const ok = activeNow(h).ok && trustOf(h, await identitiesOf(h.id), c.account).canHost && p.status === 'active' && cat.status === 'active' && inOpenCity(p, c)
+		const ok = activeNow(h).ok && !halanganLinkedin(h, c.account) && p.status === 'active' && cat.status === 'active' && inOpenCity(p, c)
 			&& !Object.keys(cekAjakan({ ...i, startsAt, endsAt }, limitsFor(c.invite, cat), h.gender)).length && !(await clash(db, h.id, startsAt, endsAt));
 		if (ok) await insertInvitation(db, { hostId: i.hostId, categoryId: i.categoryId, placeId: i.placeId, startsAt, endsAt, audience: i.audience, guests: i.guests, description: i.description, tag: i.tag, needsApproval: i.needsApproval, repeatWeekly: true });
 	}

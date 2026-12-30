@@ -33,7 +33,7 @@ Laporan pelecehan, ancaman, atau permintaan uang bisa langsung menangguhkan akun
 	'tanggung-jawab': { title: 'Tanggung Jawab', consent: true, body: `{{situs}} hanya mewadahi. Kami tidak hadir di pertemuan, tidak memeriksa latar belakang peserta, dan tidak menjamin perilaku siapa pun.
 
 - Keputusan untuk bertemu, dan segala risikonya, ada pada tiap peserta.
-- Tanda "LinkedIn tertaut" dan "nama cocok" berarti seseorang menguasai dua akun dengan nama yang konsisten. Itu **bukan** verifikasi identitas resmi.
+- Tanda "LinkedIn dicek" berarti admin melihat bahwa nama di profil LinkedIn yang diisi orang itu sama dengan namanya di sini. Itu **bukan** bukti bahwa profil itu miliknya, dan bukan verifikasi identitas resmi.
 - Tanggal lahir dan gender diisi sendiri oleh pengguna.
 
 Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kewajiban kami melindungi data pribadimu serta menindaklanjuti laporan.` },
@@ -41,16 +41,16 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 
 ## Data yang kami simpan
 
-- Dari akun Google atau LinkedIn: nama, email, dan tautan foto. Kami tidak menerima kata sandi, jabatan, atau daftar koneksimu.
+- Dari akun Google: nama, email, dan tautan foto. Kami tidak menerima kata sandimu.
 - Kalau akunmu dibuatkan admin: kata sandimu disimpan dalam bentuk acak yang tidak bisa kami baca.
-- Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, foto profil, dan foto kafe yang kamu kirim.
+- Yang kamu isi: nama, username LinkedIn, tanggal lahir, nomor HP, gender, bio, foto profil, dan foto kafe yang kamu kirim.
 - Yang kamu pilih: area yang ingin dikabari. Hanya nama kecamatannya, bukan lokasimu.
 - Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, laporan, dan jawabanmu atas "sudah pulang aman?". Jawaban itu hanya dilihat admin.
 
 ## Untuk apa
 
 - Menjalankan ajakan, chat, dan notifikasi.
-- Memastikan usia minimal, mencocokkan nama antar akun, dan menangani laporan.
+- Memastikan usia minimal, mencocokkan namamu dengan profil LinkedIn yang kamu isi (dilihat manual oleh admin), dan menangani laporan.
 
 ## Yang dilihat orang lain
 
@@ -59,6 +59,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 - Email, nomor HP, tanggal lahir, dan nama lengkap tidak pernah ditampilkan ke pengguna lain.
 - Jarak ke kafe dihitung di HP-mu. Lokasimu tidak dikirim ke server.
 
+- Teman seajakan, dan host yang sedang menimbang permintaanmu, bisa membuka tautan LinkedIn-mu.
 - Foto kafe yang disetujui admin bisa dilihat siapa saja, tanpa nama pengirimnya.
 
 ## Berapa lama
@@ -70,7 +71,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 
 ## Pihak yang memproses
 
-- Google dan LinkedIn untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email, serta layanan push dari pembuat browsermu.
+- Google untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email, serta layanan push dari pembuat browsermu.
 - Peta dimuat dari OpenFreeMap. Foto kafe di halaman ajakan bisa dimuat langsung dari Google Maps, sehingga Google menerima alamat IP dan jenis browsermu sesuai [kebijakannya](https://policies.google.com/privacy).
 
 ## Hakmu

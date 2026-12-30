@@ -64,3 +64,9 @@ export function inisial(full: string): string {
 	const p = full.trim().split(/\s+/).filter(Boolean);
 	return ((p[0]?.[0] ?? '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
 }
+
+/** Rapikan dan periksa nama yang diketik pengguna. */
+export function namaSah(s: string): string | null {
+	const v = s.trim().replace(/\s+/g, ' ');
+	return v.length >= 3 && v.length <= 80 && /\p{L}/u.test(v) && !/\d|[<>@/]/.test(v) ? v : null;
+}

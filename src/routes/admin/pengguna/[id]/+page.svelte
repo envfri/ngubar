@@ -5,7 +5,7 @@
 	import { hariLengkap, lalu } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	let jenis = $state('warning');
-	const S: Record<string, string> = { active: 'Aktif', restricted: 'Dibatasi', suspended: 'Ditangguhkan', closed: 'Ditutup', warning: 'Peringatan', restrict: 'Dibatasi', suspend: 'Ditangguhkan', close: 'Ditutup', restore: 'Dipulihkan' }, N: Record<string, string> = { pending: 'Baru satu akun yang tertaut', matched: 'Cocok otomatis', mismatch: 'Berbeda, perlu ditinjau', approved: 'Disetujui admin', rejected: 'Ditolak admin' };
+	const S: Record<string, string> = { active: 'Aktif', restricted: 'Dibatasi', suspended: 'Ditangguhkan', closed: 'Ditutup', warning: 'Peringatan', restrict: 'Dibatasi', suspend: 'Ditangguhkan', close: 'Ditutup', restore: 'Dipulihkan' }, N: Record<string, string> = { tunggu: 'Menunggu dicek', disetujui: 'Disetujui', ditolak: 'Ditolak' };
 </script>
 <svelte:head><title>{data.u.nama} · Admin</title></svelte:head>
 <a href="/admin/pengguna" class="kecil tebal">← Semua pengguna</a>
@@ -13,8 +13,7 @@
 {#if form?.ok}<p class="pesan oke">{form.ok}</p>{/if}{#if form?.message}<p class="pesan salah" role="alert">{form.message}</p>{/if}
 <div class="kisi">
 	<div class="tumpuk">
-		<section class="kotak tumpuk"><h2>Pencocokan nama</h2><div><div class="atur"><span>Nama di profil</span><span>{data.u.nama}</span></div>{#each data.ids as i (i.p)}<div class="atur"><span>{i.p === 'google' ? 'Google' : 'LinkedIn'}<small>{i.email}</small></span><span>{i.nama}</span></div>{/each}<div class="atur"><span>Hasil</span><span>{N[data.u.match]}</span></div></div>
-			{#if data.ids.length > 1}<form method="POST" action="?/nama" class="baris" {@attach enhance()}><button class="btn kecil" name="ok" value="0">Tolak</button><button class="btn kecil hijau" name="ok" value="1">Setujui, orang yang sama</button></form>{/if}</section>
+		<section class="kotak tumpuk"><h2>Identitas</h2><div><div class="atur"><span>Nama di profil</span><span>{data.u.nama}</span></div>{#each data.ids as i (i.p)}<div class="atur"><span>Google<small>{i.email}</small></span><span>{i.nama}</span></div>{/each}<div class="atur"><span>LinkedIn{#if data.u.li}<small>{N[data.u.li.cek ?? '']}{data.u.li.alasan ? `: ${data.u.li.alasan}` : ''}</small>{/if}</span><span>{#if data.u.li}<a href={data.u.li.url} target="_blank" rel="noopener noreferrer">{data.u.li.username}</a>{:else}Belum diisi{/if}</span></div></div>{#if data.u.li?.cek === 'tunggu'}<a class="btn kecil" href="/admin/linkedin">Buka antrean</a>{/if}</section>
 		<form class="kotak tumpuk" method="POST" action="?/data" {@attach enhance(() => async ({ update }) => update({ reset: false }))}><h2>Data akun</h2><label class="isian">Nama<input name="nama" value={data.u.nama} required /></label><label class="isian">Tanggal lahir<input type="date" name="lahir" value={data.u.lahir} required /></label><label class="isian">Gender<select name="gender" value={data.u.gender ?? ''}><option value="">Tidak disebut</option><option value="cewek">Cewek</option><option value="cowok">Cowok</option></select></label><p class="mini redup">Email {data.u.email} · HP {data.u.nomor} (belum diverifikasi) · bergabung {hariLengkap(data.u.at)}</p><button class="btn">Simpan data</button></form>
 	</div>
 	<div class="tumpuk">

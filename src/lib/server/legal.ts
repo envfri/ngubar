@@ -14,6 +14,12 @@ export async function currentDocs(): Promise<Doc[]> {
 }
 export async function ensureLegal() {
 	await db.insert(t.legalDocs).values(Object.entries(LEGAL).map(([slug, d]) => ({ slug, version: 1, title: d.title, body: d.body, consentVersion: 1 }))).onConflictDoNothing();
+	// Naskah bawaan yang belum pernah diubah admin ikut diperbarui, dan pengguna diminta menyetujui lagi. Naskah yang sudah disunting tidak disentuh.
+	for (const d of await db.selectDistinctOn([t.legalDocs.slug]).from(t.legalDocs).orderBy(t.legalDocs.slug, sql`${t.legalDocs.version} desc`)) {
+		if (!isLegal(d.slug) || d.byId || LEGAL[d.slug].body === d.body) continue;
+		await db.insert(t.legalDocs).values({ slug: d.slug, version: d.version + 1, title: LEGAL[d.slug].title, body: LEGAL[d.slug].body, consentVersion: d.version + 1 }).onConflictDoNothing();
+	}
+	cache = null;
 	await db.insert(t.categories).values([
 		{ id: 'ngopi', name: 'Ngopi Bareng', tagline: 'Satu kafe, satu jam, ngobrol santai.', status: 'active', sort: 1 },
 		{ id: 'trip', name: 'Ngumpul Bareng Trip', tagline: 'Jalan bareng, patungan jelas.', status: 'draft', sort: 2 },

@@ -24,7 +24,14 @@ export const users = pgTable('users', {
 	restrictedUntil: at('restricted_until'),
 	statusReason: text('status_reason'),
 	hidden: boolean('hidden').notNull().default(false),
-	nameMatch: text('name_match').$type<NameMatch>().notNull().default('pending'),
+	/** Username LinkedIn yang diisi sendiri, lalu dicek manual oleh admin. */
+	linkedin: text('linkedin'),
+	linkedinCek: text('linkedin_cek').$type<LinkedinCek>(),
+	/** Nama saat dikirim, untuk mengenali kiriman ulang yang tidak diperbaiki. */
+	linkedinNama: text('linkedin_nama'),
+	linkedinAlasan: text('linkedin_alasan'),
+	linkedinAt: at('linkedin_at'),
+	linkedinTolak: integer('linkedin_tolak').notNull().default(0),
 	pushOn: boolean('push_on').notNull().default(true),
 	emailOn: boolean('email_on').notNull().default(true),
 	totpSecret: text('totp_secret'),
@@ -33,6 +40,7 @@ export const users = pgTable('users', {
 	createdAt: now('created_at'),
 	lastSeenAt: now('last_seen_at')
 }, (t) => [
+	uniqueIndex('users_linkedin_uq').on(t.linkedin).where(sql`${t.linkedinCek} <> 'ditolak'`),
 	uniqueIndex('users_email_uq').on(sql`lower(${t.email})`),
 	index('users_name_trgm').using('gin', sql`${t.fullName} gin_trgm_ops`)
 ]);
@@ -325,8 +333,8 @@ export type Gender = 'cewek' | 'cowok';
 export type Audience = 'bebas' | Gender;
 export type Role = 'user' | 'moderator' | 'content' | 'owner';
 export type UserStatus = 'active' | 'restricted' | 'suspended' | 'closed';
-export type NameMatch = 'pending' | 'matched' | 'mismatch' | 'approved' | 'rejected';
-export type Provider = 'google' | 'linkedin';
+export type LinkedinCek = 'tunggu' | 'disetujui' | 'ditolak';
+export type Provider = 'google';
 export type InvitationStatus = 'open' | 'cancelled' | 'completed' | 'removed';
 export type ParticipantStatus = 'pending' | 'joined' | 'rejected' | 'left' | 'removed' | 'waiting';
 export type MessageKind = 'text' | 'photo' | 'quick' | 'system';

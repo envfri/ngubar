@@ -28,21 +28,17 @@
 				<li><b>3</b>Berkabar lewat chat ajakan. Nomor HP tetap rahasia.</li>
 			</ol>
 			<div class="tumpuk rapat">
-				{#if data.linkedin}
-					<a class="btn gelap besar" href="/auth/linkedin{q}" data-sveltekit-reload><span class="lg">in</span>Lanjut dengan LinkedIn</a>
-					<p class="mini tengah" style="color:var(--hijau);font-weight:700;margin-bottom:8px">Disarankan. Profilmu langsung bertanda LinkedIn tertaut.</p>
-				{/if}
 				{#if data.google}
-					<a class="btn besar" href="/auth/google{q}" data-sveltekit-reload><span class="lg bulat">G</span>Lanjut dengan Google</a>
-					<p class="mini tengah redup">Bisa lihat peta dan ikut ajakan ramai-ramai. Untuk jadi host, hubungkan LinkedIn setelah masuk.</p>
+					<a class="btn utama besar" href="/auth/google{q}" data-sveltekit-reload><span class="lg bulat">G</span>Lanjut dengan Google</a>
+					<p class="mini tengah redup">Siapkan juga username LinkedIn-mu untuk mendaftar.</p>
 				{/if}
-				{#if data.lokal}<details open={(!data.linkedin && !data.google) || !!form?.salah}><summary>Masuk dengan email dan kata sandi</summary>
+				{#if data.lokal}<details open={!data.google || !!form?.salah}><summary>Masuk dengan email dan kata sandi</summary>
 					<form method="POST" action="?/lokal{q.replace('?', '&')}" class="tumpuk" style="padding-top:12px" {@attach enhance()}>
 						<label class="isian">Email<input name="email" type="email" autocomplete="username" required value={form?.email ?? ''} /></label>
 						<label class="isian">Kata sandi<input name="sandi" type="password" autocomplete="current-password" required /></label>
 						{#if form?.salah}<p class="pesan salah" role="alert">{form.salah}</p>{/if}<button class="btn utama besar">Masuk</button>
 						<p class="mini redup">Hanya untuk akun yang dibuatkan admin.</p></form></details>
-				{:else if !data.linkedin && !data.google}<p class="pesan awas">Login belum diatur. Pemilik situs bisa membuat akun dari server: lihat README, bagian Login lokal.</p>{/if}
+				{:else if !data.google}<p class="pesan awas">Login belum diatur. Pemilik situs bisa membuat akun dari server: lihat README, bagian Login lokal.</p>{/if}
 			</div>
 			<p class="mini tengah redup">Khusus {data.minAge} tahun ke atas. Sebelum daftar, baca <a href="/legal/aturan-main">Aturan Main</a>, <a href="/legal/tanggung-jawab">Tanggung Jawab</a>, dan <a href="/legal/privasi">Kebijakan Privasi</a>.{#if data.donasi} <a href="/donasi">Donasi</a>{/if}</p>
 		</div>

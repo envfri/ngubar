@@ -58,8 +58,6 @@ ADDRESS_HEADER=X-Forwarded-For
 BODY_SIZE_LIMIT=9M
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-LINKEDIN_CLIENT_ID=
-LINKEDIN_CLIENT_SECRET=
 ENV
 	chown root:ngubar /etc/ngubar/env; chmod 640 /etc/ngubar/env
 	umask 022
@@ -89,7 +87,7 @@ cat <<SELESAI
 
 Selesai. Langkah berikutnya:
 1. Masuk dengan email dan kata sandi di atas, lalu lengkapi data dirimu.
-2. Buka /admin. Sambungkan Google, LinkedIn, Mailketing, dan lainnya di menu Integrasi.
+2. Buka /admin. Sambungkan Google, Mailketing, dan lainnya di menu Integrasi.
 3. Simpan salinan APP_KEY dari /etc/ngubar/env di tempat aman di luar server.
 Lupa kata sandi: sudo bash deploy/sandi.sh $OWNER
 Ganti alamat:    sudo bash deploy/alamat.sh ngubar.id

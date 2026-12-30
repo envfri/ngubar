@@ -76,7 +76,7 @@ ${chip(130, 150, 28, label, true).svg}${chip(950 - right, 146, 32, sisa, false).
 ${lines.map((l, i) => T(130, top + i * step, size, 800, l, '#13231C', 'letter-spacing="-3"')).join('')}
 ${info(130, after, 820, 42)}
 <circle cx="172" cy="1040" r="40" fill="#D7E9F7" stroke="#13231C" stroke-width="5"/>${T(172, 1052, 32, 800, k.host.inisial, '#13231C', 'text-anchor="middle"')}
-${T(234, 1034, 36, 800, `Diajak oleh ${k.host.nama}`)}${T(234, 1076, 28, 700, k.host.linkedin ? 'LinkedIn tertaut' : 'Gabung lewat tautan di bawah')}
+${T(234, 1034, 36, 800, `Diajak oleh ${k.host.nama}`)}${T(234, 1076, 28, 700, k.host.linkedin === 'dicek' ? 'LinkedIn dicek' : 'Gabung lewat tautan di bawah')}
 ${T(130, 1184, 32, 700, 'Gabung lewat', '#fff')}${T(950, 1184, 32, 800, link, '#FFB020', 'text-anchor="end"')}</g>`;
 	return kind === 'story' ? keStory(isi, site) : `${open(1080, 1350)}<rect width="1080" height="1350" fill="#1F6F54"/>${isi}</svg>`;
 }

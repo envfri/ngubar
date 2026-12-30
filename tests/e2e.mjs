@@ -20,17 +20,13 @@ try {
 		await masuk(p, 'google', 'Anak Muda', 'muda@contoh.test'); assert.match(p.url(), /galat=ditolak/);
 	});
 	await uji('state login palsu ditolak', async () => { const p = await orang(); await p.goto(ORIGIN + '/auth/google/callback?code=x&state=y'); assert.match(p.url(), /galat=gagal/); });
-	const raka = await akun('Raka Surya Pratama', 'raka@contoh.test', { linkedin: 'Raka S. Pratama' });
+	const raka = await akun('Raka Surya Pratama', 'raka@contoh.test');
 	const sari = await akun('Sari Anindya', 'sari@contoh.test', { gender: 'cewek' });
-	const bima = await akun('Bima Aditya', 'bima@contoh.test', { linkedin: false });
-	const dewi = await akun('Dewi Lestari', 'dewi@contoh.test', { gender: 'cewek', linkedin: 'Dewi Kusuma Wardani' });
-	await uji('nama cocok dan tidak cocok', async () => {
-		const m = Object.fromEntries((await sql`select email, name_match from users`).map((r) => [r.email, r.name_match]));
-		assert.deepEqual([m['raka@contoh.test'], m['bima@contoh.test'], m['dewi@contoh.test']], ['matched', 'pending', 'mismatch']);
-	});
+	const bima = await akun('Bima Aditya', 'bima@contoh.test');
+	const dewi = await akun('Dewi Lestari', 'dewi@contoh.test', { gender: 'cewek' });
 
 	console.log('Ajakan');
-	await uji('tanpa LinkedIn atau nama tidak cocok tidak bisa host', async () => { assert.match(JSON.stringify(await buat(bima)), /LinkedIn/); assert.match(JSON.stringify(await buat(dewi)), /belum cocok/); });
+	await uji('tanpa LinkedIn tidak bisa host', async () => { await sql`update users set linkedin = null, linkedin_cek = null where email = 'bima@contoh.test'`; assert.match(JSON.stringify(await buat(bima)), /LinkedIn/); });
 	await uji('aturan jam, isi, dan jumlah diperiksa di server', async () => {
 		for (const [o, re] of [[{ selesai: '18:00' }, /paling lama 3 jam/], [{ mulai: '20:30', selesai: '21:30' }, /antara 07.00 dan 21.00/], [{ guests: 9 }, /1 sampai 5/], [{ description: 'WA 081234567890' }, /Jangan tulis/], [{ tanggal: '2020-01-01' }, /sudah lewat/]]) assert.match(JSON.stringify(await buat(raka, o)), re);
 	});
@@ -47,7 +43,7 @@ try {
 		assert.ok(!html.includes(await id('raka@contoh.test')) && !html.includes('raka@contoh.test') && !html.includes('Surya')); assert.match(html, /kartu\?jenis=og/);
 		const k = await p.request.get(`${ORIGIN}/a/${duo}/kartu`); assert.equal(k.headers()['content-type'], 'image/png'); assert.equal((await sharp(await k.body()).metadata()).height, 1350);
 	});
-	await uji('ajakan berdua menolak akun tanpa LinkedIn', async () => assert.match(await pesan(await aksi(bima, `/a/${duo}?/gabung`, {})), /LinkedIn/));
+	await uji('gabung butuh LinkedIn, dan bisa langsung diisi di halaman ajakan', async () => { assert.match(await pesan(await aksi(bima, `/a/${duo}?/gabung`, {})), /LinkedIn/); await bima.goto(`${ORIGIN}/a/${duo}`); await bima.fill('[placeholder=anesyafri]', 'https://www.linkedin.com/in/Bima-Aditya/?x=1'); await bima.click('aside button:text-is("Simpan")'); await bima.waitForSelector('text=Gabung ajakan ini'); assert.equal((await sql`select linkedin from users where email = 'bima@contoh.test'`)[0].linkedin, 'bima-aditya'); });
 	const grup = (await sql`select code from invitations where guests = 3`)[0].code;
 	await uji('khusus cewek menolak cowok', async () => assert.match(await pesan(await aksi(bima, `/a/${grup}?/gabung`, {})), /khusus cewek/));
 	const tono = await akun('Tono Wijaya', 'tono@contoh.test');
@@ -118,7 +114,7 @@ try {
 		assert.equal((await sql`select count(*)::int n from audit_log where action = 'chat.dibuka'`)[0].n, 1); assert.equal((await api(bos, kunci)).status(), 200);
 		await bos.check('input[value=tolak]'); await bos.click('button:text-is("Terapkan")'); await bos.waitForURL('**/admin/laporan'); assert.equal((await sql`select status from users where email = 'raka@contoh.test'`)[0].status, 'active');
 	});
-	await uji('nama yang tidak cocok disetujui admin, lalu bisa host', async () => { await bos.goto(`${ORIGIN}/admin/pengguna?saring=nama`); await bos.click('text=Dewi Lestari'); await bos.click('text=Setujui, orang yang sama'); await bos.waitForSelector('text=Nama disetujui'); await foto(bos, 'a-pengguna', true); assert.equal(typeof (await buat(dewi)), 'string'); });
+	await uji('halaman pengguna di admin terbuka', async () => { await bos.goto(`${ORIGIN}/admin/pengguna`); await bos.click('text=Dewi Lestari'); await bos.waitForSelector('text=Identitas'); await foto(bos, 'a-pengguna', true); assert.equal(typeof (await buat(dewi)), 'string'); });
 	await uji('konfigurasi berlaku langsung, berversi, dan bisa dikembalikan', async () => {
 		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.fill('[name="invite.defaultGuests"]', '3'); await bos.fill('[name="site.controllerName"]', 'Budi Uji'); await foto(bos, 'a-konfigurasi', true); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=Versi 1 berlaku');
 		await sari.goto(ORIGIN + '/buat'); assert.equal(await sari.innerText('output'), '3'); const p = await orang(); await p.goto(ORIGIN + '/legal/privasi'); assert.match(await p.innerText('main'), /Budi Uji/);

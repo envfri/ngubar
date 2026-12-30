@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	let { data, children } = $props();
 	const M: [string, string, string[], keyof typeof data.antrean | null][] = [
-		['/admin', 'Ringkasan', ['owner', 'moderator', 'content'], null], ['/admin/laporan', 'Laporan & moderasi', ['owner', 'moderator'], 'laporan'], ['/admin/ajakan', 'Ajakan', ['owner', 'moderator'], null], ['/admin/pengguna', 'Pengguna', ['owner', 'moderator'], 'nama'],
+		['/admin', 'Ringkasan', ['owner', 'moderator', 'content'], null], ['/admin/laporan', 'Laporan & moderasi', ['owner', 'moderator'], 'laporan'], ['/admin/ajakan', 'Ajakan', ['owner', 'moderator'], null], ['/admin/pengguna', 'Pengguna', ['owner', 'moderator'], null], ['/admin/linkedin', 'Cek LinkedIn', ['owner', 'moderator'], 'linkedin'],
 		['/admin/tempat', 'Tempat & kafe', ['owner', 'moderator', 'content'], 'tempat'], ['/admin/kategori', 'Kategori kegiatan', ['owner', 'content'], null], ['/admin/notifikasi', 'Notifikasi & template', ['owner', 'content'], null], ['/admin/konten', 'Konten & legal', ['owner', 'content'], null],
 		['/admin/donasi', 'Donasi', ['owner', 'content'], null], ['/admin/konfigurasi', 'Konfigurasi', ['owner'], null], ['/admin/integrasi', 'Integrasi', ['owner'], null], ['/admin/peran', 'Peran admin', ['owner'], null], ['/admin/log', 'Log audit', ['owner'], null]
 	];

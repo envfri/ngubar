@@ -25,7 +25,7 @@ const TANPA_SETUJU = /^\/akun(\/data)?$/;
 const AKSES: [RegExp, Role[]][] = [
 	[/^\/admin\/(konfigurasi|integrasi|peran|log)/, ['owner']],
 	[/^\/admin\/(kategori|notifikasi|konten|donasi)/, ['owner', 'content']],
-	[/^\/admin\/(ajakan|pengguna|laporan)/, ['owner', 'moderator']],
+	[/^\/admin\/(ajakan|pengguna|laporan|linkedin)/, ['owner', 'moderator']],
 	[/^\/admin\/tempat/, ['owner', 'moderator', 'content']],
 	[/^\/admin(\/(2fa))?$/, ['owner', 'moderator', 'content']]
 ];

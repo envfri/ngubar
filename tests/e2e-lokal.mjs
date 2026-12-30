@@ -1,4 +1,4 @@
-// Uji ujung ke ujung: pemasangan baru tanpa Google dan LinkedIn. Pemilik masuk dengan kata sandi, lalu uji coba bersama penguji.
+// Uji ujung ke ujung: pemasangan baru tanpa Google. Pemilik masuk dengan kata sandi, lalu membuat akun penguji.
 import assert from 'node:assert/strict';
 process.env.E2E_TANPA_OIDC = '1';
 const { aksi, api, buat, daftar, ENV, foto, log, mulai, orang, ORIGIN, run, skor, sql, totp, tunggu, tutup, uji } = await import('./bantu.mjs');
@@ -8,7 +8,7 @@ const gantiSandi = async (p, baru, lama) => { if (lama) await p.fill('[name=lama
 const buatAkun = (...a) => run('node', ['scripts/buat-akun.mjs', ...a], ENV), sandiDari = (s) => s.match(/Sandi\s+: (\S+)/)[1];
 try {
 	await mulai();
-	console.log('Login lokal dan mode uji coba');
+	console.log('Login lokal');
 	const bos = await orang({ viewport: { width: 1360, height: 900 } }), ani = await orang(), budi = await orang(); let sandi, sementara;
 	await uji('sebelum ada akun lokal, formulirnya tidak ditawarkan', async () => { await bos.goto(ORIGIN + '/masuk'); await bos.waitForSelector('text=Login belum diatur'); assert.equal(await bos.locator('[name=sandi]').count(), 0); });
 	await uji('akun pemilik dibuat dari server, sekali saja', async () => {
@@ -21,8 +21,7 @@ try {
 		await gantiSandi(bos, 'pendek'); assert.ok(bos.url().endsWith('/sandi')); await gantiSandi(bos, 'aaaaaaaaaaaa'); await bos.waitForSelector('text=terlalu mudah'); await gantiSandi(bos, sandi); await bos.waitForSelector('text=berbeda dari sebelumnya'); await gantiSandi(bos, BARU); await bos.waitForURL(/daftar/);
 	});
 	await uji('pemilik mendaftar, masuk admin dengan dua langkah, dan bisa mengisi kunci Google', async () => {
-		await daftar(bos, { nama: 'Pemilik Ngubar', nomor: '081234500001' }); await bos.goto(ORIGIN + '/admin/pengguna'); await bos.fill('[name=kode]', totp((await bos.innerText('b[style]')).replace(/\s/g, ''))); await bos.click('button:has-text("Masuk ke admin")'); await bos.waitForURL(ORIGIN + '/admin');
-		await bos.waitForSelector('text=Mau uji coba dulu?'); await foto(bos, 'a-coba', true);
+		await daftar(bos, { nama: 'Pemilik Ngubar', linkedin: 'pemilik-ngubar', nomor: '081234500001' }); await bos.goto(ORIGIN + '/admin/pengguna'); await bos.fill('[name=kode]', totp((await bos.innerText('b[style]')).replace(/\s/g, ''))); await bos.click('button:has-text("Masuk ke admin")'); await bos.waitForURL(ORIGIN + '/admin');
 		await bos.goto(ORIGIN + '/admin/integrasi'); await bos.fill('[name=GOOGLE_CLIENT_ID]', 'id-uji'); await bos.fill('[name=GOOGLE_CLIENT_SECRET]', 'rahasia-uji'); await bos.click('button:has-text("Simpan Google")'); await bos.waitForSelector('text=Tersimpan terenkripsi');
 		const p = await orang(); await p.goto(ORIGIN + '/masuk'); await p.waitForSelector('text=Lanjut dengan Google'); assert.equal(await p.locator('details[open]').count(), 0);
 	});
@@ -34,18 +33,14 @@ try {
 		for (const [p, k, g] of [[ani, 'ani', 'cewek'], [budi, 'budi', 'cowok']]) { await masukLokal(p, k + '@contoh.test', sementara[k]); await p.waitForURL(/\/(sandi|daftar)/); await p.goto(ORIGIN + '/sandi'); await gantiSandi(p, `${k} minum kopi`); await p.waitForURL(/daftar/); await daftar(p, { nomor: `0812345001${k === 'ani' ? '02' : '03'}`, gender: g }); }
 		assert.equal((await aksi(ani, '/admin/pengguna?/buat', { nama: 'Coba Coba', email: 'x@contoh.test' })).status(), 404);
 	});
-	await uji('mode uji coba: host dan ajakan berdua jalan tanpa LinkedIn, lalu bisa dimatikan', async () => {
-		assert.notEqual(typeof (await buat(ani)), 'string'); await bos.goto(ORIGIN + '/admin'); await bos.click('text=Nyalakan mode uji coba'); await bos.waitForSelector('text=Mode uji coba menyala');
-		const kode = await buat(ani); assert.equal(typeof kode, 'string', JSON.stringify(kode)); assert.equal((await aksi(budi, `/a/${kode}?/gabung`, {})).status(), 200); assert.equal((await sql`select count(*)::int n from participants where status = 'joined'`)[0].n, 2);
-		await bos.click('button:text-is("Matikan")'); await bos.waitForSelector('text=Mau uji coba dulu?'); assert.notEqual(typeof (await buat(budi, { mulai: '17:00', selesai: '18:00' })), 'string');
-	});
+	await uji('akun lokal langsung bisa host dan ngopi berdua selama LinkedIn menunggu dicek', async () => { const kode = await buat(ani); assert.equal(typeof kode, 'string', JSON.stringify(kode)); assert.equal((await aksi(budi, `/a/${kode}?/gabung`, {})).status(), 200); });
 	await uji('ganti sandi butuh sandi lama dan mengeluarkan perangkat lain', async () => {
 		const lain = await orang(); await masukLokal(lain, 'ani@contoh.test', 'ani minum kopi'); await lain.waitForURL(ORIGIN + '/'); await ani.goto(ORIGIN + '/akun'); await ani.click('text=Ganti kata sandi'); await gantiSandi(ani, 'ani suka teh tarik', 'salah'); await ani.waitForSelector('text=Kata sandi lama salah');
 		await gantiSandi(ani, 'ani suka teh tarik', 'ani minum kopi'); await ani.waitForURL(ORIGIN + '/akun'); await lain.goto(ORIGIN + '/akun'); assert.match(lain.url(), /masuk/);
 	});
 	await uji('data yang diunduh tidak memuat hash sandi', async () => assert.ok(!(await (await api(ani, '/akun/data')).text()).includes('s1$')));
 	await uji('setel ulang dari server mengeluarkan semua sesi dan sandi lama mati', async () => { const s = sandiDari(await buatAkun(EMAIL)); await bos.goto(ORIGIN + '/akun'); assert.match(bos.url(), /masuk/); await masukLokal(bos, EMAIL, BARU); await bos.waitForSelector('text=Email atau kata sandi salah'); await masukLokal(bos, EMAIL, s); await bos.waitForURL(/sandi|\/$/); });
-	await uji('login dimatikan: sandi yang benar pun ditolak', async () => { await sql`insert into config_versions (data, note) select jsonb_set(data, '{account,localLogin}', 'false'), 'uji' from config_versions order by id desc limit 1`; await tunggu(async () => { const p = await orang(); await p.goto(ORIGIN + '/masuk'); return !(await p.locator('[name=sandi]').count()); }, 40000); const p = await orang(); assert.equal((await aksi(p, '/masuk?/lokal', { email: 'budi@contoh.test', sandi: 'budi minum kopi' })).status(), 400); });
+	await uji('login dimatikan: sandi yang benar pun ditolak', async () => { await sql`insert into config_versions (data, note) values (${sql.json({ account: { localLogin: false } })}, 'uji')`; await tunggu(async () => { const p = await orang(); await p.goto(ORIGIN + '/masuk'); return !(await p.locator('[name=sandi]').count()); }, 40000); const p = await orang(); assert.equal((await aksi(p, '/masuk?/lokal', { email: 'budi@contoh.test', sandi: 'budi minum kopi' })).status(), 400); });
 	await uji('tebakan beruntun dihentikan', async () => { const p = await orang(); let s; for (let i = 0; i < 10; i++) s = await (await aksi(p, '/masuk?/lokal', { email: 'korban@contoh.test', sandi: 'tebak' + i })).status(); assert.equal(s, 429); });
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([bos, ani, budi].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }

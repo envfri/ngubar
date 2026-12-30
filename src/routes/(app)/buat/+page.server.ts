@@ -5,7 +5,7 @@ import { db, t } from '#lib/server/db/index.ts';
 import { createInvitation, getInvitation } from '#lib/server/invitations.ts';
 import { allow } from '#lib/server/ratelimit.ts';
 import { passTurnstile, turnstileKey } from '#lib/server/turnstile.ts';
-import { activeNow, identitiesOf, trustOf } from '#lib/server/users.ts';
+import { activeNow } from '#lib/server/users.ts';
 import { limitsFor, TAGS } from '#lib/shared/rules.ts';
 import { fromWib, umur, wibDate, wibTime } from '#lib/shared/time.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,8 +17,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [p] = kafe && /^[0-9a-f-]{36}$/.test(kafe) ? await db.select().from(t.places).where(eq(t.places.id, kafe)) : [];
 	const pilih = lama?.place ?? p;
 	return {
-		batas: limitsFor(c.invite, cats.find((k) => k.status === 'active')), tamuBawaan: c.invite.defaultGuests, kategori: cats.map((k) => ({ id: k.id, name: k.name, status: k.status })), trust: trustOf(u, await identitiesOf(u.id), c.account),
-		halangan: act.ok ? null : act.message, sitekey: await turnstileKey(), peta: { style: c.map.styleUrl, kota: c.map.cities }, usul: c.map.allowSuggestions, hariIni: wibDate(new Date()), maks: wibDate(Date.now() + c.invite.maxDaysAhead * 864e5),
+		batas: limitsFor(c.invite, cats.find((k) => k.status === 'active')), tamuBawaan: c.invite.defaultGuests, kategori: cats.map((k) => ({ id: k.id, name: k.name, status: k.status })), 
+		namaLengkap: u.linkedinCek === 'ditolak' ? u.fullName : null, halangan: act.ok ? null : act.message, sitekey: await turnstileKey(), peta: { style: c.map.styleUrl, kota: c.map.cities }, usul: c.map.allowSuggestions, hariIni: wibDate(new Date()), maks: wibDate(Date.now() + c.invite.maxDaysAhead * 864e5),
 		kafe: pilih?.status === 'active' ? { id: pilih.id, name: pilih.name, area: pilih.area, city: pilih.city, address: pilih.address } : null,
 		awal: lama ? { audience: lama.raw.audience, guests: lama.raw.guests, description: lama.raw.description, tag: lama.raw.tag, start: wibTime(lama.raw.startsAt), end: wibTime(lama.raw.endsAt) } : null, gender: u.gender
 	};

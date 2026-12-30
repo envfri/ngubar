@@ -20,9 +20,9 @@ export const configSchema = z.object({
 	}).prefault({}),
 	account: strict({
 		minAge: int(18, 60).default(18),
-		hostRequiresLinkedin: z.boolean().default(true),
-		namesMustMatch: z.boolean().default(true),
-		duoRequiresTrusted: z.boolean().default(true),
+		requireLinkedin: z.boolean().default(true),
+		linkedinRejects: int(1, 20).default(2),
+		nameChangesPerMonth: int(0, 30).default(3),
 		localLogin: z.boolean().default(true)
 	}).prefault({}),
 	invite: strict({

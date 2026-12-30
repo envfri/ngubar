@@ -21,7 +21,7 @@ Setelah itu:
 1. Masuk dengan email dan kata sandi tersebut, ganti kata sandinya, lalu lengkapi data diri.
 2. Buka `/admin` dan pindai kode dua langkah.
 3. Di **Admin > Konfigurasi**, isi nama pengendali data dan email kontak. Keduanya tampil di Kebijakan Privasi.
-4. Di **Admin > Integrasi**, isi Google, LinkedIn, Mailketing, Turnstile, dan (opsional) R2, lalu tekan tombol ujinya.
+4. Di **Admin > Integrasi**, isi Google, Mailketing, Turnstile, dan (opsional) R2, lalu tekan tombol ujinya.
 5. Simpan salinan `APP_KEY` dari `/etc/ngubar/env` di luar server. Tanpa kunci ini, rahasia tersimpan dan cadangan tidak bisa dibuka.
 
 Versi baru: `sudo bash deploy/perbarui.sh`. Versi lama tetap jalan bila build gagal.
@@ -32,22 +32,24 @@ Versi baru: `sudo bash deploy/perbarui.sh`. Versi lama tetap jalan bila build ga
 sudo bash deploy/alamat.sh ngubar.id
 ```
 
-Mengganti alamat kapan saja tanpa mengubah data. Dengan IP publik, situs dibuka lewat `https://203-0-113-5.sslip.io`, nama gratis yang menunjuk ke IP itu, supaya bisa memakai sertifikat HTTPS resmi. Bila gagal, atau IP-nya jaringan lokal, dipakai sertifikat buatan sendiri dan browser memberi peringatan. Setelah ganti alamat, pengguna masuk lagi dan alamat balik Google/LinkedIn didaftarkan ulang.
+Mengganti alamat kapan saja tanpa mengubah data. Dengan IP publik, situs dibuka lewat `https://203-0-113-5.sslip.io`, nama gratis yang menunjuk ke IP itu, supaya bisa memakai sertifikat HTTPS resmi. Bila gagal, atau IP-nya jaringan lokal, dipakai sertifikat buatan sendiri dan browser memberi peringatan. Setelah ganti alamat, pengguna masuk lagi dan alamat balik Google didaftarkan ulang.
 
 ### Login lokal
 
 Email dan kata sandi hanya untuk akun yang dibuatkan: pemilik dari server, penguji dari **Admin > Pengguna**. Tidak ada pendaftaran umum dengan kata sandi.
 
 - **Lupa kata sandi pemilik:** `sudo bash deploy/sandi.sh email@contoh.id`
-- **Mode uji coba** di halaman Ringkasan admin mematikan syarat LinkedIn dan nama cocok. Matikan sebelum dibuka untuk umum.
 - Setelah akun pemilik terhubung ke Google, login lokal bisa dimatikan di **Admin > Konfigurasi**.
+
+### LinkedIn
+
+Pengguna mengisi username LinkedIn saat daftar dan langsung aktif. Admin mengeceknya di **Admin > Cek LinkedIn**: samakan nama dan foto, lalu setujui atau tolak. Yang ditolak tidak bisa membuat atau ikut ajakan sampai mengirim data yang diperbaiki. Setelah dua kali ditolak, kiriman berikutnya harus disetujui dulu. Kewajiban dan batasnya diatur di **Admin > Konfigurasi**.
 
 ### Kredensial
 
 | Layanan | Tempat | Yang didaftarkan |
 | --- | --- | --- |
 | Google | Google Cloud Console, OAuth client jenis Web | `https://DOMAIN/auth/google/callback` |
-| LinkedIn | LinkedIn Developers, produk *Sign In with LinkedIn using OpenID Connect* | `https://DOMAIN/auth/linkedin/callback` |
 | Mailketing | Token API v2, dan verifikasi domain pengirim | |
 | Foto Google Maps (opsional) | API key di Google Cloud dengan Maps JavaScript API, Places UI Kit, dan Places API (New) aktif. Butuh akun penagihan | Batasi kunci ke `https://DOMAIN/*` |
 | Turnstile | Dasbor Cloudflare | Domain situs |
@@ -70,10 +72,10 @@ Login tiruan hanya berlaku bila `ORIGIN` adalah localhost.
 ```bash
 npm run check                    # tipe
 npm test                         # aturan inti
-npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test, ngubar_test2, ngubar_test3 dikosongkan
+npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test sampai ngubar_test4 dikosongkan
 ```
 
-`npm run e2e` butuh database `ngubar_test`, `ngubar_test2`, dan `ngubar_test3` (masing-masing dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
+`npm run e2e` butuh database `ngubar_test`, `ngubar_test2`, `ngubar_test3`, dan `ngubar_test4` (masing-masing dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
 
 ## Susunan
 

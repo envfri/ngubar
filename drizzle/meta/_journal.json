@@ -36,6 +36,20 @@
       "when": 1798619714260,
       "tag": "0004_login_lokal",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798622137118,
+      "tag": "0005_linkedin_manual",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798622137753,
+      "tag": "0006_hapus_name_match",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,7 @@
 <svelte:head><title>{data.u.nama} · {data.situs.nama}</title></svelte:head>
 <div class="atasan"><div class="dl">
 	<div class="baris antara"><button class="ikon" onclick={() => history.back()} aria-label="Kembali"><Icon n="kembali" /></button>{#if data.sendiri}<a class="btn kecil" href="/akun">Ubah profil</a>{:else}<button class="ikon" aria-label="Laporkan" onclick={() => (lapor = true)}><Icon n="bendera" /></button>{/if}</div>
-	<div class="baris" style="gap:14px"><Avatar u={data.u} s={76} /><div><h1>{data.u.nama}, {data.u.umur}</h1><p class="kecil" style="font-weight:700">{data.u.city ? `${data.u.city} · ` : ''}gabung sejak {bulan(data.u.sejak)}</p><span class="tr"><Trust u={data.u} /></span></div></div>
+	<div class="baris" style="gap:14px"><Avatar u={data.u} s={76} /><div><h1>{data.u.nama}, {data.u.umur}</h1><p class="kecil" style="font-weight:700">{data.u.city ? `${data.u.city} · ` : ''}gabung sejak {bulan(data.u.sejak)}</p><span class="tr"><Trust u={data.u} />{#if data.linkedin}{' '}<a class="mini tebal" href={data.linkedin} target="_blank" rel="noopener noreferrer">Buka LinkedIn</a>{/if}</span></div></div>
 	{#if data.u.bio}<p style="font-weight:600">{data.u.bio}</p>{/if}
 </div></div>
 <div class="angka"><div><b>{r.stats.host}</b>kali host</div><div><b>{r.stats.join}</b>kali gabung</div><div><b>{r.stats.cafe}</b>kafe</div><div><b>{r.stats.known ? `${r.stats.present}/${r.stats.known}` : '–'}</b>datang</div></div>

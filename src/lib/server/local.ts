@@ -35,7 +35,7 @@ export async function buatLokal(email: string, nama: string, server = false): Pr
 		const [ada] = await tx.select().from(t.users).where(sql`lower(${t.users.email}) = ${email}`);
 		if (ada && !server) {
 			const [p] = await tx.select({ id: t.passwords.userId }).from(t.passwords).where(eq(t.passwords.userId, ada.id));
-			// Admin tidak boleh memberi kata sandi ke akun Google/LinkedIn orang, atau mengambil alih akun admin lain.
+			// Admin tidak boleh memberi kata sandi ke akun Google orang, atau mengambil alih akun admin lain.
 			if (!p || ada.role !== 'user') return { ok: false as const, message: 'Email ini sudah dipakai akun lain.' };
 		}
 		// Email pemilik ditulis langsung di server, jadi boleh dianggap terverifikasi: kelak login Google-nya tersambung ke akun ini.

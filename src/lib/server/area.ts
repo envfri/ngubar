@@ -34,12 +34,12 @@ export async function alertAreas(c: Config) {
 		if (!x || x.h.hidden || x.k.status !== 'active') continue;
 		const subs = (await db.select({ u: t.users }).from(t.areaAlerts).innerJoin(t.users, eq(t.users.id, t.areaAlerts.userId)).where(and(eq(t.areaAlerts.area, x.p.area), eq(t.areaAlerts.city, x.p.city)))).map((r) => r.u).filter((u) => u.id !== i.hostId);
 		if (!subs.length) continue;
-		const ids = subs.map((u) => u.id), [blok, akun, sudah, ikut] = await Promise.all([
-			blockedIds(i.hostId), db.select().from(t.identities).where(inArray(t.identities.userId, ids)),
+		const ids = subs.map((u) => u.id), [blok, sudah, ikut] = await Promise.all([
+			blockedIds(i.hostId),
 			db.select({ id: t.notifications.userId, n: count() }).from(t.notifications).where(and(inArray(t.notifications.userId, ids), eq(t.notifications.type, 'area'), gt(t.notifications.createdAt, new Date(Date.now() - 864e5)))).groupBy(t.notifications.userId),
 			db.select({ id: t.participants.userId }).from(t.participants).where(eq(t.participants.invitationId, i.id))
 		]);
-		const to = ids.filter((id, n) => !blok.has(id) && !ikut.some((p) => p.id === id) && (sudah.find((s) => s.id === id)?.n ?? 0) < c.notify.areaPerDay && !joinBlocker(subs[n], i, x.k, akun.filter((a) => a.userId === id), c));
+		const to = ids.filter((id, n) => !blok.has(id) && !ikut.some((p) => p.id === id) && (sudah.find((s) => s.id === id)?.n ?? 0) < c.notify.areaPerDay && !joinBlocker(subs[n], i, x.k, c));
 		const host = (await publicUsers([i.hostId])).get(i.hostId)!;
 		await notify(to, 'area', { url: `/a/${i.code}`, vars: { area: x.p.area, orang: host.nama, kafe: x.p.name, waktu: waktu(i) } });
 	}

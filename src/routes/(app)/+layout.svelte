@@ -49,6 +49,7 @@
 	</header>
 
 	{#if data.status}<p class="status" role="status"><Icon n="awas" s={18} />{data.status} <a href="/akun">Lihat detail</a></p>{/if}
+	{#if data.linkedin && path !== '/akun' && path !== '/buat'}<p class="status kuning" role="status"><Icon n="awas" s={18} />{data.linkedin.message}{#if data.linkedin.isi} <a href="/akun#linkedin">Isi sekarang</a>{/if}</p>{/if}
 	<div class="isi">{@render children()}</div>
 
 	{#if data.saya && !chatRoom}
@@ -83,6 +84,7 @@
 	.bawah a[aria-current] { color: var(--tinta); font-weight: 800; }
 	.bawah .plus { flex: none; width: 64px; margin: 0 4px 8px; background: var(--kuning); color: var(--tinta); border: var(--b); border-radius: 18px; box-shadow: var(--bayang); }
 	.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: var(--merah-muda); border-bottom: var(--b); font-size: 14px; font-weight: 700; }
+	.status.kuning { background: #ffe9bf; }
 	.tempat-toast { position: fixed; z-index: 60; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
 	.toast { pointer-events: auto; width: 100%; max-width: 420px; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--tinta); color: #fff; border: 2px solid var(--kuning); border-radius: 16px; font-size: 14px; }
 	.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

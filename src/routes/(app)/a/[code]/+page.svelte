@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import FotoKafe from '#lib/ui/FotoKafe.svelte';
+	import IsiLinkedin from '#lib/ui/IsiLinkedin.svelte';
 	import Gender from '#lib/ui/Gender.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Lapor from '#lib/ui/Lapor.svelte';
@@ -57,7 +58,7 @@
 		{#if data.menunggu.length}
 			<section class="kotak tumpuk"><h2>Minta gabung</h2>
 				{#each data.menunggu as u (u.id)}
-					<div class="baris bungkus"><Avatar {u} /><a class="mulur" href="/u/{u.id}" style="text-decoration:none"><b>{u.nama}, {u.umur}</b><br /><Trust {u} /></a>
+					<div class="baris bungkus"><Avatar {u} /><a class="mulur" href="/u/{u.id}" style="text-decoration:none"><b>{u.nama}, {u.umur}</b><br /><Trust {u} /></a>{#if data.linkedin[u.id] && u.id !== data.saya?.id}<a class="mini tebal" href={data.linkedin[u.id]} target="_blank" rel="noopener noreferrer">LinkedIn</a>{/if}
 						<form method="POST" action="?/putuskan" {@attach enhance()} class="baris"><input type="hidden" name="id" value={u.id} /><button class="btn kecil" name="terima" value="0">Tolak</button><button class="btn kecil hijau" name="terima" value="1">Terima</button></form></div>
 				{/each}
 			</section>
@@ -66,7 +67,7 @@
 		{#if lain.length || (data.peserta.length && data.me)}
 			<section class="tumpuk" style="gap:8px"><h2>{a.status === 'completed' && data.me?.status === 'joined' ? 'Siapa yang datang?' : 'Yang ikut'}</h2>
 				{#each data.peserta as p (p.u.id)}
-					<div class="baris bungkus orang"><a class="baris mulur" href="/u/{p.u.id}" style="text-decoration:none"><Avatar u={p.u} s={36} /><span><b class="kecil">{p.u.id === data.saya?.id ? 'Kamu' : `${p.u.nama}, ${p.u.umur}`}</b>{#if p.isHost}{' '}<span class="mini redup">· host</span>{/if}</span></a>
+					<div class="baris bungkus orang"><a class="baris mulur" href="/u/{p.u.id}" style="text-decoration:none"><Avatar u={p.u} s={36} /><span><b class="kecil">{p.u.id === data.saya?.id ? 'Kamu' : `${p.u.nama}, ${p.u.umur}`}</b>{#if p.isHost}{' '}<span class="mini redup">· host</span>{/if}</span></a>{#if data.linkedin[p.u.id] && p.u.id !== data.saya?.id}<a class="mini tebal" href={data.linkedin[p.u.id]} target="_blank" rel="noopener noreferrer">LinkedIn</a>{/if}
 						{#if a.status === 'completed' && data.me?.status === 'joined' && p.u.id !== data.saya?.id}
 							<form method="POST" action="?/hadir" {@attach enhance()} class="baris"><input type="hidden" name="id" value={p.u.id} />
 								<button class={['btn kecil', { hijau: data.suara[p.u.id] === true }]} name="datang" value="1" aria-pressed={data.suara[p.u.id] === true}>Datang</button><button class={['btn kecil', { gelap: data.suara[p.u.id] === false }]} name="datang" value="0" aria-pressed={data.suara[p.u.id] === false}>Tidak</button></form>
@@ -82,7 +83,7 @@
 	<aside class="aksi">
 		{#if data.aman}<a class="btn utama penuh" href="/a/{a.code}/pulang"><Icon n="perisai" />Sudah pulang aman?</a>{/if}
 		{#if data.bingkai}<a class={['btn penuh', { utama: !data.aman }]} href="/a/{a.code}/bingkai"><Icon n="kamera" />Bagikan foto berbingkai</a>{/if}
-		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun">Hubungkan akun</a>{/if}</p>{/if}
+		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun#linkedin">Isi LinkedIn</a>{/if}</p>{/if}
 		{#if data.tamu}
 			{#if buka && a.left}<a class="btn utama penuh" href="/masuk?next={encodeURIComponent(page.url.pathname)}">Masuk untuk gabung</a><p class="mini redup tengah">Gratis. Khusus {data.minUsia} tahun ke atas.</p>
 			{:else}<a class="btn utama penuh" href="/masuk">Lihat ajakan lain</a><p class="mini redup tengah">{a.status === 'cancelled' ? 'Ajakan ini dibatalkan.' : buka ? 'Ajakan ini sudah penuh.' : 'Ajakan ini sudah selesai.'}</p>{/if}
@@ -101,7 +102,7 @@
 		{:else if data.me?.status === 'pending'}
 			<p class="pesan">Menunggu persetujuan host. Kamu dapat kabar begitu dijawab.</p><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Tarik permintaan</button></form>
 		{:else if data.halangan}
-			<p class="pesan awas">{data.halangan.message}</p>{#if data.halangan.fix}<a class="btn utama penuh" href="/akun">Hubungkan akun</a>{/if}
+			<p class="pesan awas">{data.halangan.message}</p>{#if data.halangan.fix}<IsiLinkedin nama={data.namaLengkap} />{/if}
 		{:else if !a.left && data.bolehTunggu}<form method="POST" action="?/tunggu" {@attach enhance()}><button class="btn utama penuh">Masuk daftar tunggu</button></form><p class="mini redup tengah">Sudah penuh. Kalau ada yang batal, kamu ditawari sesuai urutan.</p>
 		{:else if !a.left}<button class="btn penuh" disabled>Sudah penuh</button>
 		{:else}

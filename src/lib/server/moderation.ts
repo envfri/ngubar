@@ -60,7 +60,7 @@ export async function sanction(by: User | null, u: User, kind: keyof typeof JUDU
 		: kind === 'restore' ? { status: 'active', restrictedUntil: null, statusReason: null, hidden: false } : {};
 	if (Object.keys(set).length) await db.update(t.users).set(set).where(eq(t.users.id, u.id));
 	await audit(by?.id ?? null, `akun.${kind}`, u.id, { alasan: reason, ...(until ? { sampai: until } : {}) });
-	const subs = (await identitiesOf(u.id)).map((i) => `${i.provider}:${i.subject}`);
+	const subs = [...(await identitiesOf(u.id)).map((i) => `${i.provider}:${i.subject}`), ...(u.linkedin && u.linkedinCek !== 'ditolak' ? [`linkedin:${u.linkedin}`] : [])];
 	if (kind === 'close') { await deny(u, subs, 'ditutup', null); await endAllSessions(u.id); disconnect(u.id); }
 	if (kind === 'restore') await undeny(u, subs);
 	if (kind === 'restrict' || kind === 'suspend' || kind === 'close') {

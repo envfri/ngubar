@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import { db, t } from '#lib/server/db/index.ts';
 import { history } from '#lib/server/invitations.ts';
+import { linkedinTerlihat } from '#lib/server/linkedin.ts';
 import { blockedIds, publicUsers } from '#lib/server/users.ts';
 import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -12,7 +13,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const [b] = await db.select().from(t.blocks).where(and(eq(t.blocks.blockerId, me.id), eq(t.blocks.blockedId, u.id)));
 	// Orang yang memblokirmu terlihat seperti tidak ada.
 	if (!b && u.id !== me.id && (await blockedIds(me.id)).has(u.id)) error(404, 'Tidak ditemukan');
-	return { u: (await publicUsers([u.id])).get(u.id)!, diblokir: !!b, sendiri: u.id === me.id, riwayat: await history(u.id, me.id) };
+	return { linkedin: (await linkedinTerlihat(me.id, [u.id]))[u.id] ?? null, u: (await publicUsers([u.id])).get(u.id)!, diblokir: !!b, sendiri: u.id === me.id, riwayat: await history(u.id, me.id) };
 };
 export const actions: Actions = {
 	blokir: async ({ params, locals }) => {

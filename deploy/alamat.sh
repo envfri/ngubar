@@ -79,6 +79,5 @@ fi
 systemctl restart ngubar
 echo "Alamat situs: $TUJU"
 if [ -n "$IP" ]; then echo "Membuka http://$IP juga otomatis diarahkan ke sana."; fi
-echo "Kalau login Google atau LinkedIn sudah dipakai, daftarkan alamat balik barunya:"
+echo "Kalau login Google sudah dipakai, daftarkan alamat balik barunya:"
 echo "  $TUJU/auth/google/callback"
-echo "  $TUJU/auth/linkedin/callback"

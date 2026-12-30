@@ -14,8 +14,8 @@ const PESAN: Record<string, string> = {
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const next = aman(url.searchParams.get('next'));
 	if (locals.user) redirect(303, next);
-	const [c, google, linkedin] = await Promise.all([getConfig(), providerReady('google'), providerReady('linkedin')]);
-	return { lokal: c.account.localLogin && (await adaLokal()), next, google, linkedin, site: c.site.name, minAge: c.account.minAge, donasi: c.donation.enabled, pesan: PESAN[url.searchParams.get('galat') ?? ''] ?? null };
+	const [c, google] = await Promise.all([getConfig(), providerReady('google')]);
+	return { lokal: c.account.localLogin && (await adaLokal()), next, google, site: c.site.name, minAge: c.account.minAge, donasi: c.donation.enabled, pesan: PESAN[url.searchParams.get('galat') ?? ''] ?? null };
 };
 export const actions: Actions = {
 	lokal: async ({ request, cookies, url, locals, getClientAddress }) => {

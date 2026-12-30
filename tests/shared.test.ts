@@ -1,3 +1,4 @@
+import { bacaLinkedin, miripNama } from '../src/lib/shared/linkedin.ts';
 import { baris, lebar } from '../src/lib/shared/teks.ts';
 import { describe, expect, it } from 'vitest';
 import { stempel, tingkat } from '../src/lib/shared/stempel.ts';
@@ -61,7 +62,7 @@ describe('waktu WIB', () => {
 });
 
 describe('konfigurasi', () => {
-	it('bawaan sesuai keputusan', () => { const c = defaultConfig(); expect(c.invite.defaultGuests).toBe(1); expect(c.storage.driver).toBe('local'); expect(c.account.namesMustMatch).toBe(true); });
+	it('bawaan sesuai keputusan', () => { const c = defaultConfig(); expect(c.invite.defaultGuests).toBe(1); expect(c.storage.driver).toBe('local'); expect(c.account.requireLinkedin).toBe(true); });
 	it('usia tidak bisa di bawah 18', () => expect(configSchema.safeParse({ account: { minAge: 17 } }).success).toBe(false));
 	it('menolak kombinasi tidak masuk akal', () => { expect(configSchema.safeParse({ invite: { defaultGuests: 4, maxGuests: 3 } }).success).toBe(false); expect(configSchema.safeParse({ map: { styleUrl: 'https://jahat.example/x' } }).success).toBe(false); });
 });
@@ -76,4 +77,10 @@ describe('stempel paspor', () => {
 	it('nama kafe tidak bisa menyisipkan HTML', () => { const s = stempel({ ...c, place: '<img src=x>', area: '"><script>' }); expect(s).not.toMatch(/<img|<script/i); });
 	it('nama panjang dipotong tanpa menyisakan baris kosong', () => { for (const x of ['FORE COFFEE CIPETERAYASELATANJAKARTA', 'KOPI KENANGAN RUKO TEBET BARAT DALAM RAYA']) { const b = baris(x, 19, 158, 2); expect(b.length).toBe(2); expect(b[1].length).toBeGreaterThan(4); expect(b[1].endsWith('…')).toBe(true); expect(lebar(b[1], 19)).toBeLessThanOrEqual(158); } });
 	it('tingkat naik sesuai jumlah kafe', () => { expect(tingkat(0).kini).toBeNull(); expect(tingkat(1).kini?.nama).toBe('Tamu pertama'); expect(tingkat(4).nanti?.n).toBe(5); expect(tingkat(99).nanti).toBeNull(); });
+});
+
+describe('username LinkedIn', () => {
+	it.each([['anesyafri', 'anesyafri'], [' @AnesYafri ', 'anesyafri'], ['https://www.linkedin.com/in/anesyafri/', 'anesyafri'], ['id.linkedin.com/in/anes-yafri-12?utm=x', 'anes-yafri-12'], ['https://linkedin.com/in/jos%C3%A9', 'josé']])('%s -> %s', (a, b) => expect(bacaLinkedin(a)).toBe(b));
+	it.each(['', 'ab', 'https://linkedin.com/company/ngubar', 'https://jahat.example/in/x', 'javascript:alert(1)', 'dua kata', '<script>', 'x%E0%A4%A'])('menolak %s', (a) => expect(bacaLinkedin(a)).toBeNull());
+	it('petunjuk kemiripan nama', () => { expect(miripNama('Anes Yafri', 'anesyafri')).toBe(true); expect(miripNama('Muhammad Rizky', 'rizky-99')).toBe(true); expect(miripNama('Anes Yafri', 'kopisusu')).toBe(false); });
 });

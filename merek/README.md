@@ -5,7 +5,7 @@ Dua cangkir, putih dan hijau, masing-masing membawa separuh garis miring lalu be
 | Folder | Isi |
 | --- | --- |
 | `logo` | SVG dan PNG: mendatar, tegak, ikon, simbol, versi latar gelap, satu warna hitam dan putih |
-| `aplikasi` | Ikon 1024, logo untuk layar login Google (120), dan aplikasi LinkedIn (300) |
+| `aplikasi` | Ikon 1024 dan logo untuk layar login Google (120) |
 | `sosmed` | Foto profil, sampul Facebook, X, dan LinkedIn, tiga post, satu story, lima sampul sorotan |
 | `cetak` | Stiker Kafe Sahabat |
 | `ilustrasi` | Gambar untuk halaman kosong |

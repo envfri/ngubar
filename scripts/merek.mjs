@@ -47,7 +47,6 @@ for (const [f, s, w] of [['ikon-192', svg(512, 512, ubin()), 192], ['ikon-512', 
 }
 tulis('merek/aplikasi/ikon-1024.png', png(penuh(0.86), 1024));
 tulis('merek/aplikasi/google-login-120.png', png(penuh(0.92), 120));
-tulis('merek/aplikasi/linkedin-aplikasi-300.png', png(penuh(0.92), 300));
 
 // ---------- Unsur sosmed ----------
 /** Jalanan seperti di peta aplikasi, sebagai latar. */
@@ -74,7 +73,7 @@ const post = (f, isi, warna = W.kuning, c = K2) => { S2(`post-${f}`, 1080, 1350,
 post('perkenalan', lencanaKecil(80, 90, 0.2) + [['Pengin ngopi,', 420], ['tapi nggak ada', 550], ['temannya?', 680]].map(([t, y]) => T(80, y, 128, t)).join('') + kartu(80, 800, 920, 330) + [['Lihat siapa yang lagi buka ajakan', 890], ['ngopi di dekatmu, gabung satu ketuk,', 950], ['ketemu di kafe.', 1010]].map(([t, y]) => T(130, y, 43, t)).join('') + T(130, 1086, 36, 'Gratis dan non-profit.', W.hijau) + pil(610, 1210, 'Hari ini 16.00', 1, true));
 const langkah = [['1', 'Buka peta', 'Lihat ajakan ngopi di dekatmu.'], ['2', 'Gabung', 'Satu ketuk. Tanpa follow, tanpa swipe.'], ['3', 'Ketemu di kafe', 'Berkabar lewat chat ajakan.']];
 post('cara', lencanaKecil(80, 90, 0.2, W.putih) + T(80, 370, 116, 'Caranya', W.putih) + T(80, 490, 116, 'gampang.', W.kuning) + langkah.map(([n, a, b], i) => kartu(80, 590 + i * 230, 920, 190) + `<circle cx="175" cy="${685 + i * 230}" r="52" fill="${W.kuning}" ${garis(6)}/>` + T(175, 705 + i * 230, 56, n, W.tinta, 'text-anchor="middle"') + T(262, 676 + i * 230, 54, a) + T(262, 730 + i * 230, 34, b, '#4A5850')).join(''), W.hijau, H2);
-const aman = ['Nama host dicocokkan ke LinkedIn', 'Nomor HP tidak ditampilkan', 'Ketemu di dalam kafe', 'Ditanya: sudah pulang aman?'];
+const aman = ['LinkedIn dicek oleh admin', 'Nomor HP tidak ditampilkan', 'Ketemu di dalam kafe', 'Ditanya: sudah pulang aman?'];
 post('aman', lencanaKecil(80, 90, 0.2) + T(80, 370, 112, 'Ketemu orang') + T(80, 486, 112, 'baru, lebih aman.') + aman.map((t, i) => kartu(80, 580 + i * 160, 920, 126, i === 3 ? W.kuning : W.putih, 36) + `<circle cx="150" cy="${643 + i * 160}" r="32" fill="${W.hijau}" ${garis(5)}/><path d="M136 ${643 + i * 160}l10 11 19-22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` + T(206, 657 + i * 160, 41, t)).join('') + T(80, 1286, 32, 'Khusus 18 tahun ke atas.'), W.latar, '#E4E8DF');
 S2('story-perkenalan', 1080, 1920, latar(1080, 1920, W.kuning, K2) + g(540 - 256 * 0.95, 270, 0.95, ubin()) + ['Ngumpul', 'bareng, mulai', 'dari secangkir', 'kopi.'].map((t, i) => T(540, 960 + i * 138, 134, t, W.tinta, 'text-anchor="middle"')).join('') + pil(56, 190, 'Hari ini 16.00', 0.85) + pil(800, 735, 'Besok 10.00', 0.8, true) + T(540, 1530, 44, 'Gratis dan non-profit', W.tinta, 'text-anchor="middle"'));
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IsiLinkedin from '#lib/ui/IsiLinkedin.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Gender from '#lib/ui/Gender.svelte';
@@ -41,12 +42,11 @@
 <main class="halaman">
 	<div class="kepala"><a class="ikon" href="/" aria-label="Batal, kembali ke peta"><Icon n="tutup" /></a><h1>Buat ajakan</h1></div>
 	{#if data.halangan}<p class="pesan salah">{data.halangan}</p>
-	{:else if !data.trust.canHost}
-		<section class="kotak angkat tumpuk"><h2>{data.trust.why === 'nama' ? 'Nama akunmu belum cocok' : 'Satu langkah lagi'}</h2>
-			<p>{data.trust.why === 'nama' ? 'Nama di Google, LinkedIn, dan profilmu berbeda. Admin sedang meninjaunya, dan kamu dapat kabar setelah selesai.' : 'Supaya semua orang tahu siapa yang mengajak, host perlu menghubungkan Google dan LinkedIn dengan nama yang sama.'}</p>
-			<a class="btn utama" href="/akun">{data.trust.why === 'nama' ? 'Lihat akunku' : 'Hubungkan akun'}</a><a class="teks" href="/">Lihat ajakan orang lain dulu</a></section>
+	{:else if data.linkedin}
+		<section class="kotak angkat tumpuk"><h2>LinkedIn dulu, ya</h2><p>{data.linkedin.message}</p>
+			{#if data.linkedin.isi}<IsiLinkedin nama={data.namaLengkap} tombol="Simpan dan lanjut" />{/if}<a class="teks" href="/">Lihat ajakan orang lain dulu</a></section>
 	{:else}
-		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun">Hubungkan akun</a>{/if}</p>{/if}
+		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun#linkedin">Isi LinkedIn</a>{/if}</p>{/if}
 		<form method="POST" class="tumpuk" style="gap:18px" {@attach enhance(() => { sibuk = true; return async ({ update }) => { await update({ reset: false }); sibuk = false; }; })}>
 			<input type="hidden" name="kafe" value={kafe?.id ?? ''} /><input type="hidden" name="kategori" value={kategori} /><input type="hidden" name="guests" value={guests} />
 			{#if data.kategori.length > 1}<div class="baris bungkus">{#each data.kategori as k (k.id)}{#if k.status === 'active'}<button type="button" class="chip" aria-pressed={kategori === k.id} onclick={() => (kategori = k.id)}>{k.name}</button>{:else}<span class="chip segera">{k.name.replace('Ngumpul Bareng ', '')} · segera</span>{/if}{/each}</div>{/if}
@@ -59,7 +59,7 @@
 				{#if e.time}<span class="salah">{e.time}</span>{:else}<span class="mini redup" style="font-weight:600">Antara {data.batas.earliest.replace(':', '.')} dan {data.batas.latest.replace(':', '.')} WIB, paling lama {data.batas.maxHours} jam.</span>{/if}
 			</div>
 			<fieldset class="isian"><legend>Terbuka untuk</legend><div class="tiga">{#each Object.entries(AUDIENCE) as [k, l] (k)}<label class="pil"><input type="radio" name="audience" value={k} bind:group={audience} />{l.replace('Khusus c', 'C')}</label>{/each}</div>{#if e.audience}<span class="salah">{e.audience}</span>{/if}<span class="bantu">Yang mau gabung melihat nama depan, umur, dan gendermu <Gender g={data.gender} s={18} /></span></fieldset>
-			<div class="kotak baris antara" style="padding:12px 14px"><div class="mulur"><b>Berapa orang yang boleh gabung?</b><br /><span class="mini redup" style="font-weight:600">{berdua ? 'Berdua saja. Hanya yang LinkedIn-nya tertaut dan namanya cocok bisa gabung.' : `Total ${guests + 1} orang dengan kamu.`}</span></div>
+			<div class="kotak baris antara" style="padding:12px 14px"><div class="mulur"><b>Berapa orang yang boleh gabung?</b><br /><span class="mini redup" style="font-weight:600">{berdua ? 'Berdua saja.' : `Total ${guests + 1} orang dengan kamu.`}</span></div>
 				<div class="baris" style="gap:4px"><button type="button" class="ikon tm" aria-label="Kurangi" disabled={guests <= 1} onclick={() => guests--}>−</button><output class="n">{guests}</output><button type="button" class="ikon tm k" aria-label="Tambah" disabled={guests >= data.batas.maxGuests} onclick={() => guests++}>+</button></div></div>
 			{#if e.guests}<span class="salah">{e.guests}</span>{/if}
 			<fieldset class="isian"><legend>Mau ngapain?</legend><div class="baris bungkus" style="gap:8px">{#each Object.entries(TAGS) as [k, l] (k)}<label class="chip pilih"><input type="radio" name="tag" value={k} bind:group={tag} />{l}</label>{/each}</div></fieldset>

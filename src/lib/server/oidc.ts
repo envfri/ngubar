@@ -7,10 +7,6 @@ const REAL = {
 	google: {
 		auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token',
 		info: 'https://openidconnect.googleapis.com/v1/userinfo', id: 'GOOGLE_CLIENT_ID', sec: 'GOOGLE_CLIENT_SECRET', pkce: true
-	},
-	linkedin: {
-		auth: 'https://www.linkedin.com/oauth/v2/authorization', token: 'https://www.linkedin.com/oauth/v2/accessToken',
-		info: 'https://api.linkedin.com/v2/userinfo', id: 'LINKEDIN_CLIENT_ID', sec: 'LINKEDIN_CLIENT_SECRET', pkce: false
 	}
 } as const;
 function ep(p: Provider) {
@@ -23,7 +19,7 @@ async function creds(p: Provider) {
 	return id && sec ? { id, sec } : null;
 }
 export const providerReady = async (p: Provider) => !!(await creds(p));
-export const isProvider = (s: string): s is Provider => s === 'google' || s === 'linkedin';
+export const isProvider = (s: string): s is Provider => s === 'google';
 const redirectUri = (p: Provider) => `${env.origin}/auth/${p}/callback`;
 
 export type Flow = { p: Provider; state: string; verifier: string; next: string };

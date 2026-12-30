@@ -24,7 +24,7 @@ function susun(f: FormData, cur: Config): unknown {
 	return out;
 }
 const beda = (a: Config, b: Config) => Object.entries(b).flatMap(([s, o]) => Object.entries(o).filter(([k, v]) => JSON.stringify((a as never as Record<string, Record<string, unknown>>)[s][k]) !== JSON.stringify(v)).map(([k]) => `${s}.${k}`));
-const TERKUNCI = 'Hubungkan dulu akunmu ke Google atau LinkedIn di halaman Akun. Kalau login lokal dimatikan sekarang, kamu tidak bisa masuk lagi.';
+const TERKUNCI = 'Hubungkan dulu akunmu ke Google di halaman Akun. Kalau login lokal dimatikan sekarang, kamu tidak bisa masuk lagi.';
 export const actions: Actions = {
 	simpan: async ({ request, locals }) => {
 		const f = await request.formData(), { data: cur, version } = await getConfigVersion();

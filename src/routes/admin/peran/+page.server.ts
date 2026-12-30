@@ -11,7 +11,7 @@ export const actions: Actions = {
 		if (!['user', 'moderator', 'content', 'owner'].includes(role)) return fail(400, { message: 'Peran tidak dikenal.' });
 		const [u] = await db.select().from(t.users).where(and(sql`lower(${t.users.email}) = ${email}`, isNotNull(t.users.onboardedAt)));
 		if (!u) return fail(400, { message: 'Belum ada akun dengan email itu. Minta orangnya mendaftar dulu.' });
-		if (role !== 'user' && !u.emailVerified) return fail(400, { message: 'Email akun ini belum terverifikasi oleh Google atau LinkedIn.' });
+		if (role !== 'user' && !u.emailVerified) return fail(400, { message: 'Email akun ini belum terverifikasi oleh Google.' });
 		if (u.role === 'owner' && role !== 'owner') { const [{ n }] = await db.select({ n: count() }).from(t.users).where(eq(t.users.role, 'owner')); if (n <= 1) return fail(400, { message: 'Harus ada minimal satu pemilik.' }); }
 		await db.update(t.users).set({ role }).where(eq(t.users.id, u.id));
 		await db.update(t.sessions).set({ totpAt: null }).where(eq(t.sessions.userId, u.id));

@@ -54,7 +54,7 @@
 	</div>
 	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
 	<p class="ket">{a.description || TAGS[a.tag as Tag]}</p>
-	<div class="baris host"><Avatar u={a.host} s={36} /><span class="mulur"><b class="kecil">{a.host.nama}, {a.host.umur}</b>{' '}<Gender g={a.hostGender} s={18} /><br /><Trust u={a.host} pendek /></span>{#if !besar}<span class="tanda">{TAGS[a.tag as Tag]}</span>{/if}</div>
+	<div class="baris host"><Avatar u={a.host} s={36} /><span class="mulur"><b class="kecil">{a.host.nama}, {a.host.umur}</b>{' '}<Gender g={a.hostGender} s={18} /><br /><Trust u={a.host} /></span>{#if !besar}<span class="tanda">{TAGS[a.tag as Tag]}</span>{/if}</div>
 {/snippet}
 
 <h1 class="sr">Peta ajakan</h1>
