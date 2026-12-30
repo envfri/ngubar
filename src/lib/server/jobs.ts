@@ -48,7 +48,7 @@ export async function startJobs() {
 	boss.on('error', (e: unknown) => console.error('pg-boss:', e));
 	await boss.start();
 	for (const q of ['kirim', 'menit', 'harian']) await boss.createQueue(q);
-	await boss.work<Deliver>('kirim', { batchSize: 1, localConcurrency: 4, pollingIntervalSeconds: 2 }, async ([j]) => deliver(j.data));
+	await boss.work<Deliver>('kirim', { batchSize: 1, localConcurrency: 4, pollingIntervalSeconds: 1, burstWhenBatchFull: true }, async ([j]) => deliver(j.data));
 	await boss.work('menit', { pollingIntervalSeconds: 5 }, tick);
 	await boss.work('harian', { pollingIntervalSeconds: 60 }, daily);
 	await boss.schedule('menit', '* * * * *');
