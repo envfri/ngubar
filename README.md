@@ -45,6 +45,10 @@ Email dan kata sandi hanya untuk akun yang dibuatkan: pemilik dari server, pengu
 
 Pengguna mengisi username LinkedIn saat daftar dan langsung aktif. Admin mengeceknya di **Admin > Cek LinkedIn**: samakan nama dan foto, lalu setujui atau tolak. Yang ditolak tidak bisa membuat atau ikut ajakan sampai mengirim data yang diperbaiki. Setelah dua kali ditolak, kiriman berikutnya harus disetujui dulu. Kewajiban dan batasnya diatur di **Admin > Konfigurasi**.
 
+### Mesin pencari
+
+Yang bisa muncul di Google hanya halaman masuk, Tentang, dokumen, dan donasi. Ajakan dan profil orang selalu bertanda `noindex`, tetapi kartu pratinjaunya tetap tampil saat dibagikan. Judul, uraian, kode Google Search Console, dan nyala/matinya diatur di **Admin > Konfigurasi > Mesin pencari**. Peta situs: `/sitemap.xml`.
+
 ### Kredensial
 
 | Layanan | Tempat | Yang didaftarkan |

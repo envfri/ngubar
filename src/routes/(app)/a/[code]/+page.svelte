@@ -9,6 +9,7 @@
 	import Lapor from '#lib/ui/Lapor.svelte';
 	import Lembar from '#lib/ui/Lembar.svelte';
 	import Peta from '#lib/ui/Peta.svelte';
+	import Seo from '#lib/ui/Seo.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
 	import { AUDIENCE, TAGS, type Tag } from '#lib/shared/rules.ts';
 	import { hariLengkap, hariRelatif, jam, rentang } from '#lib/shared/time.ts';
@@ -17,18 +18,15 @@
 	let lapor = $state(false), batal = $state(false), siap = $state(false), tersalin = $state(false);
 	const lewat = $derived(new Date(a.endsAt) < new Date()), mulai = $derived(new Date(a.startsAt) < new Date());
 	const buka = $derived(a.status === 'open' && !lewat);
-	const judul = $derived(`Ngopi di ${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}`);
+	// Tanpa "besok" atau "hari ini", karena pratinjau tautan disimpan lama oleh aplikasi chat.
+	const uraian = $derived(`${a.description || TAGS[a.tag as Tag]} ${buka ? `${rentang(a.startsAt, a.endsAt)} WIB, diajak ${a.host.nama.replace(/\.$/, '')}. ${a.left ? `Masih ada ${a.left} tempat.` : 'Sudah penuh, tersedia daftar tunggu.'}` : a.status === 'cancelled' ? 'Ajakan ini dibatalkan.' : 'Ajakan ini sudah selesai.'}`);
 	const rencana = $derived(`Aku mau ngopi di ${a.place.name}${a.place.area ? `, ${a.place.area}` : ''}, ${hariLengkap(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, bareng ${data.peserta.filter((p) => p.u.id !== data.saya?.id).map((p) => p.u.nama).join(', ') || 'teman dari ' + data.situs.nama}. Kalau aku belum berkabar setelah itu, tolong telepon aku ya.`);
 	async function kabari() {
 		try { if (navigator.share) await navigator.share({ text: rencana }); else { await navigator.clipboard.writeText(rencana); tersalin = true; setTimeout(() => (tersalin = false), 3000); } } catch { /* dibatalkan pengguna */ }
 	}
 	const lain = $derived(data.peserta.filter((p) => p.u.id !== data.saya?.id));
 </script>
-<svelte:head>
-	<title>{judul}</title>
-	<meta property="og:title" content={judul} /><meta property="og:description" content={a.description || TAGS[a.tag as Tag]} />
-	<meta property="og:image" content="{url}/kartu?jenis=og" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:url" content={url} /><meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<Seo judul="Ngopi bareng di {a.place.name}, {hariLengkap(a.startsAt)}" uraian={uraian} gambar="/a/{a.code}/kartu?jenis=og&v={a.status}-{a.left}" alt="Kartu ajakan ngopi di {a.place.name}" rahasia />
 
 <div class="petak"><Peta style={data.peta.style} center={a.place} zoom={15} padAtas={50} interaktif={false} titik={[{ id: 'x', lat: a.place.lat, lng: a.place.lng, label: '', aria: a.place.name }]} />
 	<div class="baris antara atasnya">

@@ -32,7 +32,7 @@
 		return () => { off(); stop(); };
 	});
 </script>
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head>{#if page.route.id !== '/(app)/a/[code]'}<meta name="robots" content="noindex" />{/if}</svelte:head>
 
 <div class={['app', { ruang: chatRoom, panel: chatPanel, tamu: !data.saya }]}>
 	<header class="atas">

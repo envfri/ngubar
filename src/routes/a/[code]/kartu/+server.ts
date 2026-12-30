@@ -18,5 +18,5 @@ export const GET: RequestHandler = async ({ params, url, getClientAddress }) => 
 		if (cache.size > 200) cache.delete(cache.keys().next().value!);
 		cache.set(key, png);
 	}
-	return new Response(png, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300' } });
+	return new Response(png, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' } });
 };

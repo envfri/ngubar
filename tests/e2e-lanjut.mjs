@@ -109,6 +109,23 @@ try {
 		await isi(sari, dua, 'Pesan susulan'); await gita.waitForSelector('[role=log] >> text=Pesan susulan'); await gita.fill('[aria-label="Tulis pesan"]', 'Siap!'); await gita.keyboard.press('Enter'); await gita.waitForSelector('[role=log] >> text=Siap!'); assert.equal((await sql`select i.code from messages m join invitations i on i.id = m.invitation_id where m.body = 'Siap!'`)[0].code, dua);
 		await gita.setViewportSize({ width: 390, height: 844 }); assert.equal(await gita.locator('aside').isVisible(), false); await gita.click('[aria-label="Kembali ke daftar chat"]'); await gita.waitForURL(ORIGIN + '/chat');
 	});
+	await uji('SEO: halaman umum terbuka untuk mesin pencari, ajakan dan akun tidak', async () => {
+		const t = await orang(), teks = async (u) => (await api(t, u)).text(), meta = (h, n) => h.match(new RegExp(`<meta (?:name|property)="${n}" content="([^"]*)"`))?.[1];
+		const robot = await teks('/robots.txt'); assert.match(robot, /Sitemap: http.*\/sitemap\.xml/); assert.ok(!/Disallow: \/(a\/?|og\.png)?\n/.test(robot), robot);
+		const peta = [...(await teks('/sitemap.xml')).matchAll(/<loc>([^<]+)/g)].map((m) => m[1].replace(ORIGIN, '')); assert.ok(peta.includes('/tentang') && peta.includes('/legal/privasi')); assert.ok(!peta.some((x) => /^\/(a|u)\//.test(x)));
+		const judul = new Set(); for (const u of peta) { const r = await api(t, u), h = await r.text(); assert.equal(r.status(), 200, u); for (const n of ['description', 'og:title', 'og:description', 'og:image', 'og:url', 'twitter:card']) assert.ok(meta(h, n), `${u} ${n}`); assert.ok(!meta(h, 'robots').includes('noindex'), u); assert.equal((h.match(/<title>/g) ?? []).length, 1); assert.ok(h.includes(`<link rel="canonical" href="${ORIGIN}${u}"`), u); assert.ok(meta(h, 'description').length <= 170, u); judul.add(h.match(/<title>([^<]+)/)[1]); }
+		assert.equal(judul.size, peta.length); assert.equal((await api(t, '/')).headers().location, '/masuk'); assert.ok((await teks('/masuk?next=%2Fbuat')).includes(`href="${ORIGIN}/masuk"`));
+		await t.goto(ORIGIN + '/tentang'); const ld = JSON.parse(await t.locator('script[type="application/ld+json"]').innerText()); assert.equal(ld['@graph'][1]['@type'], 'FAQPage'); assert.equal(await t.locator('details').count(), ld['@graph'][1].mainEntity.length); await foto(t, 'tentang', true); assert.deepEqual(t.galat, []);
+	});
+	await uji('pratinjau ajakan: tanggal pasti, isi aman, gambar terbuka, dan tidak masuk mesin pencari', async () => {
+		const k = await buat(eka, { mulai: '12:00', selesai: '13:00', guests: 2, description: 'Ngobrol "film" <b>& buku</b>' }); assert.equal(typeof k, 'string', JSON.stringify(k)); const t = await orang(), h = await (await api(t, `/a/${k}`)).text(), og = (n) => h.match(new RegExp(`property="og:${n}" content="([^"]*)"`))[1];
+		assert.match(og('title'), /^Ngopi bareng di Kopi Kenangan.* \d{4}$/); assert.ok(!/besok|hari ini/i.test(og('title') + og('description'))); assert.match(og('description'), /12\.00–13\.00 WIB, diajak Eka P\. Masih ada 2 tempat/); assert.match(h, /name="robots" content="noindex"/); assert.equal((h.match(/name="robots"/g)).length, 1); assert.ok(!h.includes('<b>&'));
+		const g = await api(t, og('image').replaceAll('&amp;', '&').replace(ORIGIN, '')); assert.equal(g.status(), 200); assert.equal(g.headers()['x-robots-tag'], 'noindex'); const b = await g.body(); assert.ok(b.length < 300000, String(b.length)); assert.equal((await sharp(b).metadata()).width, 1200);
+	});
+	await uji('SEO diatur dari admin: judul, kode Google, dan mati total', async () => {
+		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.fill('[name="seo.title"]', 'Teman ngopi di Jakarta'); await bos.fill('[name="seo.googleVerification"]', '<meta name="google-site-verification" content="kode_uji-123" />'); await bos.uncheck('[name="seo.index"]'); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=berlaku.');
+		const t = await orang(); await tunggu(async () => /Teman ngopi di Jakarta/.test(await (await api(t, '/masuk')).text()), 15000); const h = await (await api(t, '/masuk')).text(); assert.match(h, /google-site-verification" content="kode_uji-123"/); assert.match(h, /name="robots" content="noindex"/); assert.equal((await api(t, '/sitemap.xml')).status(), 404);
+	});
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([raka, sari, bos, citra, eka, fajar, gita].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
 await tutup();

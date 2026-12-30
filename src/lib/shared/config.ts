@@ -81,6 +81,13 @@ export const configSchema = z.object({
 		caption: z.string().trim().min(2).max(30).default('Ngopi bareng'),
 		hashtag: z.string().trim().max(80).regex(/^(#[\p{L}\p{N}_]+( #[\p{L}\p{N}_]+)*)?$/u, 'Tulis seperti #NgopiBareng #Ngubar').default('#NgopiBareng')
 	}).prefault({}),
+	seo: strict({
+		index: z.boolean().default(true),
+		title: z.string().trim().min(10).max(60).default('Cari teman ngopi bareng di kafe dekatmu'),
+		description: z.string().trim().min(50).max(160).default('Lihat siapa yang lagi buka ajakan ngopi di sekitarmu, gabung satu ketuk, lalu ketemu di kafe. Gratis, non-profit, dan bukan aplikasi kencan.'),
+		// Boleh ditempel utuh: <meta name="google-site-verification" content="..." />
+		googleVerification: z.string().trim().transform((s) => s.match(/content=["']([^"']+)/)?.[1] ?? s).pipe(z.string().max(100).regex(/^[\w-]*$/, 'Tempel kode dari Google Search Console')).default('')
+	}).prefault({}),
 	donation: strict({
 		enabled: z.boolean().default(false),
 		url: z.string().trim().max(300).refine((u) => u === '' || /^https:\/\//.test(u), 'Tautan harus diawali https://').default('')

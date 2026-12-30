@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import Seo from '#lib/ui/Seo.svelte';
 	import Merek from '#lib/ui/Merek.svelte';
 	import { enhance } from '$app/forms';
 	let { data, form } = $props();
 	const q = $derived(data.next === '/' ? '' : `?next=${encodeURIComponent(data.next)}`);
+	const ld = $derived([
+		{ '@type': 'Organization', '@id': `${data.seo.asal}/#organisasi`, name: data.site, url: data.seo.asal, logo: `${data.seo.asal}/ikon-512.png` },
+		{ '@type': 'WebSite', '@id': `${data.seo.asal}/#situs`, name: data.site, alternateName: 'Ngumpul Bareng', url: data.seo.asal, inLanguage: 'id', publisher: { '@id': `${data.seo.asal}/#organisasi` } },
+		{ '@type': 'WebApplication', name: data.site, url: data.seo.asal, applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Web', description: data.seo.uraian, inLanguage: 'id', offers: { '@type': 'Offer', price: 0, priceCurrency: 'IDR' } }
+	]);
 </script>
-<svelte:head>
-	<title>{data.site} · Ngopi bareng, mulai dari secangkir kopi</title>
-	<meta name="description" content="Lihat siapa yang lagi buka ajakan ngopi di sekitarmu, gabung satu ketuk, ketemu di kafe. Gratis dan non-profit." />
-	<meta property="og:title" content="{data.site} · Ngumpul bareng, mulai dari kopi" /><meta property="og:description" content="Lihat siapa yang lagi buka ajakan ngopi di sekitarmu, gabung satu ketuk, ketemu di kafe." /><meta property="og:image" content="{page.url.origin}/og.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<Seo judul="{data.site} · {data.seo.judul}" uraian={data.seo.uraian} alt="{data.site}: ngumpul bareng, mulai dari secangkir kopi" data={ld} />
 <main class="m">
 	<section class="atas">
 		<div class="dalam">
@@ -40,6 +41,7 @@
 						<p class="mini redup">Hanya untuk akun yang dibuatkan admin.</p></form></details>
 				{:else if !data.google}<p class="pesan awas">Login belum diatur. Pemilik situs bisa membuat akun dari server: lihat README, bagian Login lokal.</p>{/if}
 			</div>
+			<a class="teks" style="align-self:center" href="/tentang">Apa itu {data.site}?</a>
 			<p class="mini tengah redup">Khusus {data.minAge} tahun ke atas. Sebelum daftar, baca <a href="/legal/aturan-main">Aturan Main</a>, <a href="/legal/tanggung-jawab">Tanggung Jawab</a>, dan <a href="/legal/privasi">Kebijakan Privasi</a>.{#if data.donasi} <a href="/donasi">Donasi</a>{/if}</p>
 		</div>
 	</section>
