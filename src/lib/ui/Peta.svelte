@@ -12,7 +12,7 @@
 	let el = $state<HTMLDivElement>()!;
 	let map = $state.raw<M | null>(null);
 	let lib: typeof import('maplibre-gl');
-	let polos = $state(false);
+	let polos = $state(false), siap = $state(false);
 	const pins = new Map<string, { m: Marker; b: HTMLButtonElement }>();
 	let me: Marker | null = null;
 
@@ -40,10 +40,10 @@
 			} catch { polos = true; return; }
 			m.touchZoomRotate.disableRotation();
 			if (padAtas) m.setPadding({ top: padAtas, bottom: 0, left: 0, right: 0 });
-			m.addControl(new l.AttributionControl({ compact: true }), 'top-left');
+			m.addControl(new l.AttributionControl({ compact: true }), 'bottom-left');
 			m.on('styledata', () => warnai(m));
 			m.on('error', () => { if (!m.isStyleLoaded()) polos = true; });
-			m.on('load', () => { polos = false; });
+			m.on('load', () => { polos = false; siap = true; });
 			m.on('click', (e) => onketuk?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
 			map = m;
 		})().catch(() => { polos = true; });
@@ -83,10 +83,19 @@
 	let last: string | null = null;
 	$effect(() => {
 		const t = titik.find((x) => x.id === pilih);
-		if (map && t && pilih !== last) { last = pilih; map.easeTo({ center: t, padding: { top: 120, bottom: padBawah, left: 40, right: 40 }, duration: 350 }); }
+		if (map && t && pilih !== last) {
+			const awal = last === null;
+			last = pilih;
+			if (awal && muat) return; // tampilan awal memuat semua pin, jangan langsung bergeser
+			 map.easeTo({ center: t, padding: { top: 120, bottom: padBawah, left: 40, right: 40 }, duration: 350 }); }
 	});
+	// Muat semua pin saat peta siap dan saat isinya berubah, bukan tiap kali data disegarkan.
+	const isi = $derived(titik.map((t) => t.id).join());
+	let terakhir = '';
 	$effect(() => {
-		if (!map || !muat || titik.length < 2) return;
+		const k = `${isi}|${siap}|${padBawah}`;
+		if (!map || !muat || titik.length < 2 || k === terakhir) return;
+		terakhir = k;
 		const b = new lib.LngLatBounds();
 		titik.forEach((t) => b.extend(t));
 		map.fitBounds(b, { padding: { top: 170, bottom: padBawah + 30, left: 60, right: 60 }, maxZoom: 14, animate: false });
@@ -99,13 +108,14 @@
 	export function kePosisi(p: P, z = 14) { map?.easeTo({ center: p, zoom: z, padding: { top: 100, bottom: padBawah, left: 20, right: 20 } }); }
 	export function zum(d: number) { map?.zoomTo(map.getZoom() + d); }
 </script>
-<div class="wadah">
+<div class="wadah" style:--bawah="{Math.max(0, padBawah - 22)}px">
 	<div class="peta" bind:this={el}></div>
 	{#if polos}<p class="info"><Icon n="awas" s={16} />Gambar peta belum bisa dimuat. Pin dan daftar ajakan tetap bisa dipakai.</p>{/if}
 </div>
 <style>
 	.wadah { position: absolute; inset: 0; background: var(--abu); }
 	.peta { position: absolute; inset: 0; }
+	.peta :global(.maplibregl-ctrl-bottom-left) { bottom: var(--bawah); }
 	.info { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); width: max-content; max-width: 80%; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--putih); border: 2px dashed #8a968e; border-radius: 12px; font-size: 12.5px; font-weight: 600; }
 	:global(.pin-peta) { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; font-family: inherit; cursor: pointer; }
 	:global(.pin-peta .i) { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px; background: var(--kuning); color: var(--tinta); border: var(--b); box-shadow: var(--bayang); font-weight: 800; font-size: 13px; white-space: nowrap; }

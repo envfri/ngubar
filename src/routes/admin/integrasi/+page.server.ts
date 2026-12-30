@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { audit } from '#lib/server/audit.ts';
 import { getConfig, SECRET_KEYS, secretSource, setSecret, type SecretKey } from '#lib/server/config.ts';
-import { emailHtml, sendEmail } from '#lib/server/email.ts';
+import { emailCredits, emailHtml, sendEmail } from '#lib/server/email.ts';
 import { env } from '#lib/server/env.ts';
 import { sendPush, vapidPublic } from '#lib/server/push.ts';
 import { testR2 } from '#lib/server/storage.ts';
@@ -10,7 +10,7 @@ export const load: PageServerLoad = async () => {
 	await vapidPublic();
 	const c = await getConfig();
 	// Nilai rahasia tidak pernah dikirim ke browser, hanya keterangan ada atau tidak.
-	return { origin: env.origin, dari: c.notify.emailFrom, driver: c.storage.driver, ada: Object.fromEntries(await Promise.all(SECRET_KEYS.map(async (k) => [k, await secretSource(k)]))) as Record<SecretKey, 'db' | 'env' | null> };
+	return { origin: env.origin, dari: c.notify.emailFrom, driver: c.storage.driver, kredit: await emailCredits(), ada: Object.fromEntries(await Promise.all(SECRET_KEYS.map(async (k) => [k, await secretSource(k)]))) as Record<SecretKey, 'db' | 'env' | null> };
 };
 export const actions: Actions = {
 	simpan: async ({ request, locals }) => {

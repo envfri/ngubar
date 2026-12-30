@@ -119,7 +119,7 @@
 	.mode-daftar { min-height: 0; } .mode-daftar .petak, .mode-daftar .lembar { display: none; }
 	.mode-daftar .kolom { position: static; flex: 1; min-width: 0; pointer-events: auto; } .mode-daftar .list { display: flex; padding: 14px 16px 24px; } .hitung { font-size: 16px; }
 	@media (min-width: 900px) {
-		.layar, .layar.mode-daftar { height: calc(100dvh - var(--head)); min-height: 0; }
+		.layar, .layar.mode-daftar { flex: none; height: calc(100dvh - var(--head)); min-height: 0; }
 		.kolom, .mode-daftar .kolom { position: relative; inset: auto; flex: none; width: 420px; pointer-events: auto; border-right: var(--b); background: var(--latar); }
 		.saring { padding: 20px 20px 12px; } .geser { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; } .cari { box-shadow: none; } .ganti, .akun { display: none; }
 		.list, .mode-daftar .list { display: flex; flex: 1; overflow-y: auto; padding: 4px 20px 24px; }

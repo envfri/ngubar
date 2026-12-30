@@ -16,8 +16,9 @@ const procs = [];
 export const surat = [], ember = new Map();
 const tiruan = createServer(async (req, res) => {
 	const b = []; for await (const c of req) b.push(c);
-	if (req.url === '/mailketing') {
+	if (req.url.startsWith('/mailketing/')) {
 		if (req.headers['x-api-token'] !== 'token-rahasia-123') { res.statusCode = 401; return res.end('{"success":false,"message":"Invalid token"}'); }
+		if (req.url.endsWith('/credits')) return res.end('{"success":true,"data":{"credits":1500},"message":"OK"}');
 		surat.push(JSON.parse(Buffer.concat(b))); return res.end('{"success":true,"message":"Queued"}');
 	}
 	if (!req.headers.authorization?.startsWith('AWS4-HMAC-SHA256')) { res.statusCode = 403; return res.end(); }

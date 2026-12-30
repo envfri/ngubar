@@ -14,17 +14,19 @@ export function emailHtml(title: string, body: string, url: string, site: string
 </table></td></tr></table></body></html>`;
 }
 
+const API = process.env.MAILKETING_URL || 'https://api.mailketing.co.id/api/v2';
 export type SendResult = { ok: boolean; skipped?: boolean; retry?: boolean; detail: string };
 /**
  * Mailketing API v2: POST /api/v2/send, token di header X-Api-Token.
- * Kode kesalahan menurut dokumentasinya: 401 token, 402 kredit habis, 403 domain pengirim belum terverifikasi, 422 isian, 429 terlalu sering.
+ * Dokumentasi: https://api.mailketing.co.id/docs/ (v2.0.2)
+ * Kode kesalahan: 401 token, 402 kredit habis, 403 domain pengirim belum terverifikasi, 422 isian, 429 terlalu sering.
  */
 export async function sendEmail(to: string, subject: string, html: string): Promise<SendResult> {
 	const [tok, c] = [await secret('MAILKETING_TOKEN'), (await getConfig()).notify];
 	if (!tok || !c.emailFrom) return { ok: false, skipped: true, detail: 'Mailketing belum dihubungkan' };
 	let res: Response;
 	try {
-		res = await fetch(process.env.MAILKETING_URL || 'https://api.mailketing.co.id/api/v2/send', {
+		res = await fetch(`${API}/send`, {
 			method: 'POST', signal: AbortSignal.timeout(20000),
 			headers: { 'content-type': 'application/json', accept: 'application/json', 'x-api-token': tok },
 			body: JSON.stringify({ from_name: c.emailFromName, from_email: c.emailFrom, recipient: to, subject, content: html })
@@ -33,10 +35,21 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
 		return { ok: false, retry: true, detail: `Mailketing tidak bisa dihubungi: ${(e as Error).message}` };
 	}
 	const text = (await res.text()).slice(0, 400);
-	let j: { success?: unknown; status?: unknown; message?: unknown; response?: unknown } = {};
+	let j: { success?: unknown; message?: unknown; errors?: Record<string, string> } = {};
 	try { j = JSON.parse(text); } catch { /* jawaban bukan JSON */ }
-	const failed = j.success === false || /^(failed|error|false)$/i.test(String(j.status ?? ''));
+	const failed = j.success === false ;
 	if (res.ok && !failed) return { ok: true, detail: String(j.message ?? 'Terkirim') };
 	const why: Record<number, string> = { 401: 'Token salah', 402: 'Kredit habis', 403: 'Domain pengirim belum terverifikasi', 422: 'Isian ditolak', 429: 'Terlalu sering' };
-	return { ok: false, retry: res.status === 429 || res.status >= 500, detail: `${why[res.status] ?? `Status ${res.status}`}: ${String(j.message ?? j.response ?? text)}`.slice(0, 300) };
+	return { ok: false, retry: res.status === 429 || res.status >= 500, detail: `${why[res.status] ?? `Status ${res.status}`}: ${[j.message ?? text, ...Object.values(j.errors ?? {})].join('. ')}`.slice(0, 300) };
+}
+
+/** Sisa kredit Mailketing, atau null bila belum terhubung atau tidak bisa dibaca. */
+export async function emailCredits(): Promise<number | null> {
+	const tok = await secret('MAILKETING_TOKEN');
+	if (!tok) return null;
+	try {
+		const r = await fetch(`${API}/credits`, { headers: { 'x-api-token': tok, accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+		const n = Number(((await r.json()) as { data?: { credits?: unknown } }).data?.credits);
+		return r.ok && Number.isFinite(n) ? n : null;
+	} catch { return null; }
 }
