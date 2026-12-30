@@ -57,7 +57,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 - Pengguna yang sudah masuk melihat nama depan, inisial nama belakang, usia, foto, bio, dan riwayat ajakan yang **sudah selesai**.
 - Kalau kamu menjadi host, gendermu juga terlihat di ajakan itu. Gender peserta lain tidak ditampilkan.
 - Email, nomor HP, tanggal lahir, dan nama lengkap tidak pernah ditampilkan ke pengguna lain.
-- Jarak ke kafe dihitung di HP-mu. Lokasimu tidak dikirim ke server.
+- Jarak ke kafe dihitung di HP-mu. Untuk menampilkan kafe di sekitar, yang dikirim ke server hanya area peta yang sedang kamu lihat atau lokasi yang dibulatkan sekitar 1 km, dan tidak disimpan.
 
 - Teman seajakan, dan host yang sedang menimbang permintaanmu, bisa membuka tautan LinkedIn-mu.
 - Foto kafe yang disetujui admin bisa dilihat siapa saja, tanpa nama pengirimnya.

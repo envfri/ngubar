@@ -64,6 +64,13 @@
       "when": 1798629134292,
       "tag": "0008_indonesia",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798633641229,
+      "tag": "0009_gaya_peta",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,7 @@ sudo bash deploy/pasang.sh 203.0.113.5 email-pemilik@contoh.id
 
 Sudah punya domain yang mengarah ke server: ganti IP itu dengan domainnya.
 
-Skrip ini memasang Node 22, PostgreSQL, PostGIS, dan Caddy, membuat database dan rahasia, mengimpor 47.462 kafe se-Indonesia, lalu menyalakan layanan, HTTPS, cadangan harian, dan firewall. Di akhir tampil alamat situs serta kata sandi sementara pemilik. Aman dijalankan ulang.
+Skrip ini memasang Node 22, PostgreSQL, PostGIS, dan Caddy, membuat database dan rahasia, mengimpor 86.992 kafe se-Indonesia, lalu menyalakan layanan, HTTPS, cadangan harian, dan firewall. Di akhir tampil alamat situs serta kata sandi sementara pemilik. Aman dijalankan ulang.
 
 Setelah itu:
 

@@ -6,16 +6,17 @@
 	import Gender from '#lib/ui/Gender.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import KabariAku from '#lib/ui/KabariAku.svelte';
-	import { bacaKota, diKota, kotaTerdekat, semuaKota, simpanKota, type Kota } from '#lib/ui/kota.ts';
-	import Peta from '#lib/ui/Peta.svelte';
+	import { bacaKota, diKota, kotaDi, simpanKota, type Kota } from '#lib/ui/kota.ts';
+	import Peta, { type KafePeta } from '#lib/ui/Peta.svelte';
 	import PilihKota from '#lib/ui/PilihKota.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
-	import { AUDIENCE, jarakKm, TAGS, teksJarak, teksTempat, type Tag } from '#lib/shared/rules.ts';
+	import { alamatRingkas, AUDIENCE, jarakKm, TAGS, teksJarak, teksTempat, type Tag } from '#lib/shared/rules.ts';
 	import { hariRelatif, jam, rentang, tglZona } from '#lib/shared/time.ts';
 	let { data } = $props();
 	let cari = $state(''), kapan = $state<'semua' | 'hari' | 'besok'>('semua'), siapa = $state<'semua' | 'bebas' | 'cewek' | 'cowok'>('semua'), dekat = $state(false);
 	let saya = $state<{ lat: number; lng: number } | null>(null), lokasiGagal = $state(''), mode = $state<'peta' | 'daftar'>('peta'), pilih = $state<string | null>(null);
 	let peta: Peta | undefined = $state(), sempit = $state(false), kota = $state<Kota | null>(null), bukaKota = $state(false);
+	let kafe = $state<KafePeta | null>(null), tinggi = $state(0);
 	const INDONESIA = { lat: -2.3, lng: 118 };
 	const pusat = $derived(kota ?? (data.peta.nasional ? INDONESIA : data.peta.pusat)), jauh = $derived(!kota && data.peta.nasional);
 	const semua = $derived(data.ajakan.map((a) => ({ ...a, km: saya ? jarakKm(saya, a.place) : null })));
@@ -30,11 +31,13 @@
 	$effect(() => { if (terpilih && terpilih.code !== pilih) pilih = terpilih.code; });
 	const buka = $derived(hasil.filter((a) => a.left).length), judul = $derived(buka ? `${buka} ajakan terbuka` : hasil.length ? 'Semua ajakan penuh' : 'Belum ada ajakan');
 	const kosong = $derived(kota ? `Belum ada ajakan di ${kota.name}` : 'Belum ada ajakan');
+	/** Di sekitar pengguna bila ia ada di kota ini, kalau tidak di tengah kotanya. */
+	const keTengah = () => (saya && kota && diKota({ ...saya, city: '' }, kota) ? peta?.kePosisi(saya, 14.5) : peta?.kePosisi(pusat, jauh ? 3.6 : 12.5));
 	async function setKota(k: Kota | null) {
-		kota = k; simpanKota(k); pilih = null;
+		kota = k; simpanKota(k); pilih = null; kafe = null;
 		await tick();
 		// Dua pin atau lebih sudah dimuat sendiri oleh peta.
-		if (hasil.length === 1) peta?.kePosisi(hasil[0].place, 13); else if (!hasil.length) peta?.kePosisi(pusat, jauh ? 3.6 : 11);
+		if (hasil.length === 1) peta?.kePosisi(hasil[0].place, 13); else if (!hasil.length) keTengah();
 	}
 	let kabari = $state(false);
 	const saring = $derived(cari || kapan !== 'semua' || siapa !== 'semua' || dekat);
@@ -46,14 +49,15 @@
 		navigator.geolocation.getCurrentPosition((p) => { saya = { lat: p.coords.latitude, lng: p.coords.longitude }; lalu ? lalu() : peta?.kePosisi(saya); },
 			() => { lokasiGagal = 'Lokasi belum diizinkan. Nyalakan dari pengaturan browser untuk melihat jarak.'; dekat = false; }, { timeout: 10000, maximumAge: 300000 });
 	}
-	const kotaSekitar = async () => { if (!kota && data.peta.pilihKota && saya) try { const k = kotaTerdekat(saya, await semuaKota()); if (k && !kota) setKota(k); } catch { /* tetap tampilkan semua */ } };
+	const kotaSekitar = async () => { if (kota) { if (!hasil.length) keTengah(); } else if (data.peta.pilihKota && saya) try { const k = await kotaDi(saya); if (k && !kota) setKota(k); } catch { /* tetap tampilkan semua */ } };
 	function toggleDekat() { if (dekat) dekat = false; else if (saya) dekat = true; else lokasi(() => (dekat = true)); }
 	onMount(() => {
 		if (data.peta.pilihKota) kota = bacaKota();
-		sempit = matchMedia('(max-width: 899px)').matches;
+		const mq = matchMedia('(max-width: 899px)'), ukur = () => (sempit = mq.matches);
+		ukur(); mq.addEventListener('change', ukur);
 		navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') lokasi(kotaSekitar); }).catch(() => {});
 		const i = setInterval(() => { if (document.visibilityState === 'visible') invalidate('app:peta'); }, 60000);
-		return () => clearInterval(i);
+		return () => { clearInterval(i); mq.removeEventListener('change', ukur); };
 	});
 </script>
 <svelte:head><title>Peta ajakan · {data.situs.nama}</title></svelte:head>
@@ -103,20 +107,23 @@
 		</div>
 	</section>
 	<section class="petak" aria-label="Peta">
-		<Peta bind:this={peta} bind:pilih style={data.peta.style} center={pusat} {titik} {saya} zoom={jauh ? 3.6 : kota ? 11 : 12} muat padBawah={sempit ? 370 : 0} />
+		<Peta bind:this={peta} bind:pilih style={data.peta.style} center={pusat} {titik} {saya} zoom={jauh ? 3.6 : 12.5} muat kafe bind:kafePilih={kafe} padBawah={sempit ? tinggi : 0} />
 		<div class="alat">
 			<button class="ikon" aria-label="Ke lokasiku" onclick={() => (saya ? peta?.kePosisi(saya) : lokasi())}><Icon n="bidik" /></button>
 			<button class="ikon zum" aria-label="Perbesar peta" onclick={() => peta?.zum(1)}>+</button><button class="ikon zum" aria-label="Perkecil peta" onclick={() => peta?.zum(-1)}>−</button>
 		</div>
 	</section>
-	<section class="lembar" aria-label="Ajakan terpilih">
-		{#if terpilih}
+	<section class={['lembar', { ada: kafe }]} aria-label={kafe ? 'Kafe terpilih' : 'Ajakan terpilih'} bind:offsetHeight={tinggi}>
+		{#if kafe}
+			<div class="baris antara" style="align-items:flex-start"><div class="mulur"><h2 class="nama">{kafe.name}</h2>{#if kafe.partner}<span class="tanda biru">Kafe sahabat</span>{/if}<p class="kecil redup">{alamatRingkas(kafe)}{saya ? ` · ${teksJarak(jarakKm(saya, kafe))}` : ''}</p></div><button class="ikon" aria-label="Tutup kafe" onclick={() => (kafe = null)}><Icon n="tutup" /></button></div>
+			<div class="baris"><a class="btn utama mulur" href="/buat?kafe={kafe.id}">Ajak ngopi di sini</a><a class="ikon" style="height:48px;width:48px" href="https://www.google.com/maps/dir/?api=1&destination={kafe.lat}%2C{kafe.lng}" target="_blank" rel="noopener noreferrer" aria-label="Arah Google Maps"><Icon n="bidik" /></a></div>
+		{:else if terpilih}
 			<div class="baris antara"><b>{judul}</b><button class="teks" style="padding:0" onclick={() => (mode = 'daftar')}>Lihat daftar</button></div>
 			<div class="kotak angkat tumpuk" style="gap:10px;padding:14px">{@render kartu(terpilih, true)}
 				<div class="baris"><a class="btn utama mulur" href="/a/{terpilih.code}">{terpilih.host.id === data.saya?.id ? 'Lihat ajakanmu' : terpilih.left ? 'Lihat & gabung' : 'Lihat ajakan'}</a><a class="ikon" style="height:48px;width:48px" href="/a/{terpilih.code}/bagikan" aria-label="Bagikan ajakan"><Icon n="bagi" /></a></div></div>
 		{:else}
 			<b>{saring ? 'Tidak ada yang cocok' : kosong}</b>
-			<p class="kecil">{saring ? 'Coba longgarkan saringannya.' : 'Jadilah yang pertama membuka ajakan.'}</p>
+			<p class="kecil">{saring ? 'Coba longgarkan saringannya.' : 'Titik hijau di peta adalah kafe. Ketuk salah satu untuk mengajak ngopi di sana.'}</p>
 			{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<div class="baris">{#if data.kabari}<button class="btn mulur" onclick={() => (kabari = true)}>Kabari aku</button>{/if}<a class="btn utama mulur" href="/buat">Buat ajakan</a></div>{/if}
 		{/if}
 	</section>
@@ -150,7 +157,7 @@
 		.kolom, .mode-daftar .kolom { position: relative; inset: auto; flex: none; width: 420px; pointer-events: auto; border-right: var(--b); background: var(--latar); }
 		.saring { padding: 20px 20px 12px; } .geser { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; } .cari { box-shadow: none; } .ganti, .akun { display: none; }
 		.list, .mode-daftar .list { display: flex; flex: 1; overflow-y: auto; padding: 4px 20px 24px; }
-		.petak, .mode-daftar .petak { display: block; position: relative; inset: auto; flex: 1; } .lembar { display: none; }
+		.petak, .mode-daftar .petak { display: block; position: relative; inset: auto; flex: 1; } .lembar { display: none; } .lembar.ada { display: flex; inset: auto auto 24px 444px; width: 380px; border: var(--b); border-radius: 20px; padding: 16px; box-shadow: var(--bayang); }
 		.alat { top: auto; bottom: 20px; } .zum { display: inline-flex; }
 	}
 </style>

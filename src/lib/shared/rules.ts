@@ -87,6 +87,13 @@ export function jarakKm(a: { lat: number; lng: number }, b: { lat: number; lng: 
 }
 /** "Tebet, Jakarta Selatan". Kafe tanpa data kecamatan memakai nama kotanya, jadi cukup ditulis sekali. */
 export const teksTempat = (...x: (string | null | undefined)[]) => x.filter((v, i) => v && x.indexOf(v) === i).join(', ');
+const inti = (s: string) => s.toLowerCase().replace(/^(kota|kab(upaten|\.)?|kec(amatan|\.)?|kel(urahan|\.)?|daerah khusus( ibukota)?|dki)\s+/, '').replace(/\s+(city|regency|kota)$/, '').trim();
+const WILAYAH = new Set(['indonesia', 'jakarta', 'south jakarta', 'north jakarta', 'east jakarta', 'west jakarta', 'central jakarta', 'jawa barat', 'west java', 'jawa tengah', 'central java', 'jawa timur', 'east java', 'banten', 'bali', 'daerah istimewa yogyakarta', 'di yogyakarta', 'd.i. yogyakarta', 'sumatera utara', 'north sumatra', 'sumatera barat', 'sumatera selatan', 'sulawesi selatan', 'south sulawesi', 'riau', 'kepulauan riau', 'lampung', 'aceh', 'kalimantan timur', 'kalimantan selatan', 'kalimantan barat']);
+/** "Jl. X No. 1, Tebet, Jakarta Selatan": tanpa RT/RW, kode pos, provinsi, dan nama wilayah yang tertulis dua kali. */
+export function alamatRingkas(p: { address: string; area: string; city: string }): string {
+	const buang = new Set([inti(p.area), inti(p.city)]), jalan = p.address.replace(/\bRT\.?\s*\d+\s*[/,]?\s*RW\.?\s*\d+\b\.?/gi, '').replace(/\b\d{5}\b/g, '').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !buang.has(inti(x)) && !WILAYAH.has(inti(x)));
+	return teksTempat(...jalan, p.area, p.city);
+}
 export const teksJarak = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace('.', ',')} km`);
 
 export function normalNomor(s: string): string | null {

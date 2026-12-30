@@ -11,7 +11,7 @@
 	import Peta from '#lib/ui/Peta.svelte';
 	import Seo from '#lib/ui/Seo.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
-	import { AUDIENCE, TAGS, type Tag, teksTempat } from '#lib/shared/rules.ts';
+	import { AUDIENCE, TAGS, type Tag, alamatRingkas } from '#lib/shared/rules.ts';
 	import { hariLengkap, hariRelatif, jam, rentang } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	const a = $derived(data.a), url = $derived(`${data.origin}/a/${a.code}`);
@@ -40,7 +40,7 @@
 		<div class="tumpuk rapat">
 			<span class="baris bungkus"><span class="tanda gelap">{TAGS[a.tag as Tag].toUpperCase()}</span>{#if a.status === 'cancelled'}<span class="tanda merah">Dibatalkan</span>{:else if !buka}<span class="tanda">Selesai</span>{:else if mulai}<span class="tanda hijau">Sedang berlangsung</span>{/if}{#if a.place.partner}<span class="tanda biru">Kafe sahabat</span>{/if}</span>
 			<h1>{a.place.name}</h1>
-			<p class="redup kecil" style="font-weight:600">{teksTempat(a.place.address, a.place.area, a.place.city)}</p>
+			<p class="redup kecil" style="font-weight:600">{alamatRingkas(a.place)}</p>
 		</div>
 		<FotoKafe tempat={a.place} boleh={!data.tamu && data.bolehFoto} google={data.google} />
 		<dl class="kisi">

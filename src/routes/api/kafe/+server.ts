@@ -12,10 +12,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	if (!allow(`kafe:${locals.user!.id}`, 120, 60)) return json({ kafe: [] }, { status: 429 });
 	const c = await getConfig(), q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), lat = Number(url.searchParams.get('lat')), lng = Number(url.searchParams.get('lng'));
 	const ada = url.searchParams.has('lat') && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && Number.isFinite(lat) && Number.isFinite(lng);
-	// "pusat": titiknya tengah kota pilihan, bukan posisi pengguna, jadi jaraknya tidak ditampilkan.
-	const here = ada && !url.searchParams.has('pusat'), rows = await cariKafe(q, ada ? { lat, lng } : c.map.cities[0], c);
-	const foto = await placePhotos(rows.map((r) => r.id));
-	return json({ kafe: rows.map(({ m, ...r }) => ({ ...r, km: here ? m / 1000 : null, foto: foto.get(r.id)?.[0] ?? null })) });
+	const rows = await cariKafe(q, ada ? { lat, lng } : c.map.cities[0], c), foto = await placePhotos(rows.map((r) => r.id));
+	// Jarak dihitung di perangkat, karena titik yang dikirim ke sini sudah dibulatkan.
+	return json({ kafe: rows.map(({ m: _, ...r }) => ({ ...r, foto: foto.get(r.id)?.[0] ?? null })) });
 };
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const u = locals.user!, c = await getConfig(), act = activeNow(u);

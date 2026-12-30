@@ -63,7 +63,7 @@ export const configSchema = z.object({
 	map: strict({
 		styleUrl: z.string().trim()
 			.refine((u) => u.startsWith('/') || u.startsWith('https://tiles.openfreemap.org/'), 'Gunakan tiles.openfreemap.org atau berkas di server sendiri')
-			.default('https://tiles.openfreemap.org/styles/positron'),
+			.default('https://tiles.openfreemap.org/styles/bright'),
 		defaultRadiusKm: int(1, 50).default(5),
 		allowSuggestions: z.boolean().default(true),
 		allowPhotos: z.boolean().default(false),

@@ -88,6 +88,8 @@
 	.bawah .plus { flex: none; width: 64px; margin: 0 4px 8px; background: var(--kuning); color: var(--tinta); border: var(--b); border-radius: 18px; box-shadow: var(--bayang); }
 	.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: var(--merah-muda); border-bottom: var(--b); font-size: 14px; font-weight: 700; }
 	.status.kuning { background: #ffe9bf; }
+	/* Saat mengetik, layar memendek karena papan ketik. Menu bawah disembunyikan supaya isian tetap terlihat. */
+	@media (max-height: 520px) and (max-width: 899px) { :global(body:has(input:focus, textarea:focus)) .bawah { display: none; } }
 	/* Di bawah kepala halaman, supaya tombol kembali dan menu tetap bisa ditekan. */
 	.tempat-toast { position: fixed; z-index: 60; top: calc(76px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
 	.toast { pointer-events: auto; width: 100%; max-width: 420px; display: flex; background: var(--tinta); color: #fff; border: 2px solid var(--kuning); border-radius: 16px; font-size: 14px; }

@@ -4,11 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { stempel, tingkat } from '../src/lib/shared/stempel.ts';
 import { namaCocok, namaPublik, inisial } from '../src/lib/shared/names.ts';
 import { periksaPesan, samarkan } from '../src/lib/shared/filter.ts';
-import { cekAjakan, limitsFor, normalNomor, teksJarak } from '../src/lib/shared/rules.ts';
+import { alamatRingkas, cekAjakan, limitsFor, normalNomor, teksJarak } from '../src/lib/shared/rules.ts';
 import { configSchema, defaultConfig } from '../src/lib/shared/config.ts';
 import { dariJam, fromWib, rentang, umur, wibTime, hariRelatif } from '../src/lib/shared/time.ts';
 import { markdown } from '../src/lib/shared/md.ts';
 
+describe('alamat ringkas', () => {
+	const f = (address: string, area = 'Tebet', city = 'Jakarta Selatan') => alamatRingkas({ address, area, city });
+	it('membuang RT/RW, kode pos, dan wilayah ganda', () => {
+		expect(f('Jl. KH Abdullah Syafei No.17 15, RT.13/RW.5, Bukit Duri, Kec. Tebet, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12840')).toBe('Jl. KH Abdullah Syafei No.17 15, Bukit Duri, Tebet, Jakarta Selatan');
+		expect(f('Jl. MT Haryono No.11')).toBe('Jl. MT Haryono No.11, Tebet, Jakarta Selatan'); expect(f('')).toBe('Tebet, Jakarta Selatan'); expect(f('Jl. Riau No. 5, Kota Bandung, Jawa Barat 40115', 'Kota Bandung', 'Kota Bandung')).toBe('Jl. Riau No. 5, Kota Bandung');
+	});
+});
 describe('pencocokan nama', () => {
 	it.each([
 		['Raka Surya', 'raka surya'], ['Dr. Sari Anindya, S.Psi', 'Sari Anindya'], ['Muhammad Rizky', 'M. Rizky'],
