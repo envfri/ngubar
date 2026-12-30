@@ -37,8 +37,7 @@
 					<form method="POST" action="?/lokal{q.replace('?', '&')}" class="tumpuk" style="padding-top:12px" {@attach enhance()}>
 						<label class="isian">Email<input name="email" type="email" autocomplete="username" required value={form?.email ?? ''} /></label>
 						<label class="isian">Kata sandi<input name="sandi" type="password" autocomplete="current-password" required /></label>
-						{#if form?.salah}<p class="pesan salah" role="alert">{form.salah}</p>{/if}<button class="btn utama besar">Masuk</button>
-						<p class="mini redup">Hanya untuk akun yang dibuatkan admin.</p></form></details>
+						{#if form?.salah}<p class="pesan salah" role="alert">{form.salah}</p>{/if}<button class="btn utama besar">Masuk</button></form></details>
 				{:else if !data.google}<p class="pesan awas">Login belum diatur. Pemilik situs bisa membuat akun dari server: lihat README, bagian Login lokal.</p>{/if}
 			</div>
 			<a class="teks" style="align-self:center" href="/tentang">Apa itu {data.site}?</a>
