@@ -308,6 +308,10 @@ export async function completeInvitation(i: Invitation, c: Config) {
 	}
 }
 
+/** Bingkai foto hanya untuk peserta, dan baru terbuka setelah selesai supaya tidak membagikan lokasi yang sedang berlangsung. */
+export const bolehBingkai = (i: Invitation, me: Pick<P, 'status' | 'attendance'> | null | undefined, c: Config) =>
+	c.share.photoFrame && me?.status === 'joined' && me.attendance !== 'absent' && (i.status === 'open' || i.status === 'completed') && i.endsAt <= new Date();
+
 /** Apakah peserta ini masih perlu menjawab "sudah pulang aman?" */
 export const perluAman = (i: Invitation, me: Pick<P, 'status' | 'safe' | 'attendance'> | null) =>
 	!!i.safeAskedAt && me?.status === 'joined' && !me.safe && me.attendance !== 'absent' && Date.now() - i.safeAskedAt.getTime() < 48 * 36e5;

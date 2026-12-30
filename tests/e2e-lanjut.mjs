@@ -69,6 +69,28 @@ try {
 		await fajar.goto(`${ORIGIN}/u/${u}/paspor`); await fajar.waitForSelector('text=3 kafe'); assert.equal(await fajar.locator('svg[aria-label^="Stempel"]').count(), 3);
 		await fajar.goto(`${ORIGIN}/u/${u}`); await fajar.click('[role=tab]:nth-child(2)'); await fajar.waitForSelector('text=Lihat paspor kafe');
 	});
+	await uji('foto berbingkai: hanya peserta setelah selesai, butuh persetujuan, dan foto tidak dikirim ke server', async () => {
+		const nanti = await buat(raka, { mulai: '11:00', selesai: '12:00', guests: 2 }); await raka.goto(`${ORIGIN}/a/${nanti}/bingkai`); assert.ok(!raka.url().endsWith('/bingkai'));
+		await gita.goto(`${ORIGIN}/a/${ramai}/bingkai`); assert.ok(!gita.url().endsWith('/bingkai')); assert.equal((await api(await orang(), `/a/${ramai}/bingkai`)).status(), 303);
+		await fajar.goto(`${ORIGIN}/a/${ramai}`); await fajar.click('text=Bagikan foto berbingkai'); await fajar.waitForURL(/bingkai$/); await foto(fajar, 'bingkai-kosong', true);
+		const kirim = []; fajar.on('request', (r) => { if (r.method() !== 'GET') kirim.push(r.url()); });
+		await fajar.setInputFiles('input[type=file]', { name: 'rusak.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('bukan foto') }); await fajar.waitForSelector('text=tidak bisa dibuka');
+		// Kiri merah, kanan biru, dengan lokasi GPS di dalamnya.
+		const merah = await sharp({ create: { width: 1000, height: 900, channels: 3, background: '#d01010' } }).png().toBuffer(), jpg = await sharp({ create: { width: 2000, height: 900, channels: 3, background: '#1010d0' } }).composite([{ input: merah, left: 0, top: 0 }]).withExif({ IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '6/1 14/1 0/1' } }).jpeg().toBuffer();
+		await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fajar.click('text=Simpan foto'); await fajar.waitForSelector('text=Centang dulu');
+		await fajar.check('label:has-text("Semua orang di foto") input'); await fajar.locator('canvas').scrollIntoViewIfNeeded(); await fajar.evaluate(() => scrollTo(0, 0)); const k = await fajar.locator('canvas').boundingBox(); await fajar.mouse.move(k.x + 60, k.y + 200); await fajar.mouse.down(); await fajar.mouse.move(k.x + 900, k.y + 200, { steps: 4 }); await fajar.mouse.up();
+		for (const [g, u, h] of [['Kartu', 'Story', 1920], ['Polaroid', 'Feed', 1350], ['Penuh', 'Kotak', 1080]]) {
+			await fajar.click(`.chip:text-is("${g}")`); await fajar.click(`.chip:text-is("${u}")`); const [d] = await Promise.all([fajar.waitForEvent('download'), fajar.click('text=Simpan foto')]), b = await sharp(await d.path()), m = await b.metadata();
+			assert.deepEqual([m.width, m.height, m.format, !!m.exif], [1080, h, 'jpeg', false]); const [r, , bl] = (await sharp(await d.path()).extract({ left: 540, top: Math.round(h * 0.4), width: 4, height: 4 }).stats()).channels.map((c) => c.mean); assert.ok(r > 150 && bl < 90, `${g}: ${r} ${bl}`); // digeser ke kanan: sisi merah yang terlihat
+		}
+		assert.deepEqual(kirim, []);
+		// Menu berbagi HP ditiru: berkasnya harus ikut, dan membatalkan bukan galat.
+		await fajar.addInitScript(() => { navigator.canShare = () => true; navigator.share = async (d) => { if (window.batal) throw new DOMException('batal', 'AbortError'); window.kiriman = { text: d.text, type: d.files[0].type, size: d.files[0].size, name: d.files[0].name }; }; });
+		await fajar.reload(); await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fajar.click('text=Bagikan ke sosmed'); await fajar.waitForSelector('text=Centang dulu'); assert.equal(await fajar.evaluate(() => window.kiriman), undefined);
+		await fajar.check('label:has-text("Semua orang di foto") input'); await fajar.click('text=Bagikan ke sosmed'); await tunggu(() => fajar.evaluate(() => !!window.kiriman)); const q = await fajar.evaluate(() => window.kiriman); assert.equal(q.type, 'image/jpeg'); assert.ok(q.size > 10000); assert.equal(q.text, 'Ngopi bareng di Kopi Kenangan. #NgopiBareng');
+		await fajar.uncheck('label:has-text("Tampilkan nama kafe") input'); await fajar.click('text=Bagikan ke sosmed'); await tunggu(() => fajar.evaluate(() => window.kiriman.text === 'Ngopi bareng. #NgopiBareng'));
+		await fajar.evaluate(() => { window.batal = true; }); await fajar.click('text=Bagikan ke sosmed'); await fajar.waitForTimeout(400); assert.equal(await fajar.locator('.pesan.salah').count(), 0);
+	});
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([raka, sari, bos, citra, eka, fajar, gita].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
 await tutup();

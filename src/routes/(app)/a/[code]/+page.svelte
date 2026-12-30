@@ -81,6 +81,7 @@
 
 	<aside class="aksi">
 		{#if data.aman}<a class="btn utama penuh" href="/a/{a.code}/pulang"><Icon n="perisai" />Sudah pulang aman?</a>{/if}
+		{#if data.bingkai}<a class={['btn penuh', { utama: !data.aman }]} href="/a/{a.code}/bingkai"><Icon n="kamera" />Bagikan foto berbingkai</a>{/if}
 		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun">Hubungkan akun</a>{/if}</p>{/if}
 		{#if data.tamu}
 			{#if buka && a.left}<a class="btn utama penuh" href="/masuk?next={encodeURIComponent(page.url.pathname)}">Masuk untuk gabung</a><p class="mini redup tengah">Gratis. Khusus {data.minUsia} tahun ke atas.</p>
@@ -91,7 +92,7 @@
 				<div class="baris">{#if !data.me.confirmed && !mulai}<form method="POST" action="?/jadi" {@attach enhance()} class="mulur"><button class="btn penuh">Jadi datang</button></form>{/if}<button class="btn mulur bahaya" onclick={() => (batal = true)}>Batal datang</button></div>
 				<p class="mini tengah" style="color:var(--hijau);font-weight:700">Kamu sudah gabung. Kami ingatkan sebelum mulai.</p>
 			{:else if buka}{#if data.tunggu && 'jumlah' in data.tunggu}<p class="mini tengah"><b>{data.tunggu.jumlah} orang di daftar tunggu.</b></p>{/if}<p class="mini redup tengah">Tempat dan jam terkunci. Untuk mengubahnya, batalkan lalu buat ajakan baru.</p>
-			{:else if a.status === 'completed'}<a class="btn utama penuh" href="/buat?dari={a.code}"><Icon n="ulang" />Ngopi lagi di sini</a>{/if}
+			{:else if a.status === 'completed'}<a class={['btn penuh', { utama: !data.aman && !data.bingkai }]} href="/buat?dari={a.code}"><Icon n="ulang" />Ngopi lagi di sini</a>{/if}
 		{:else if data.me?.status === 'waiting' && data.tunggu?.sampai}
 			<p class="pesan oke"><b>Tempatnya terbuka untukmu.</b> Ambil sebelum pukul {jam(data.tunggu.sampai)}, setelah itu ditawarkan ke orang berikutnya.</p>
 			<button class="btn utama penuh" onclick={() => (siap = true)}>Ambil tempat</button><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Lewati</button></form>

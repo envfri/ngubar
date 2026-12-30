@@ -75,6 +75,11 @@ export const configSchema = z.object({
 		driver: z.enum(['local', 'r2']).default('local'),
 		photoDays: int(1, 90).default(7)
 	}).prefault({}),
+	share: strict({
+		photoFrame: z.boolean().default(true),
+		caption: z.string().trim().min(2).max(30).default('Ngopi bareng'),
+		hashtag: z.string().trim().max(80).regex(/^(#[\p{L}\p{N}_]+( #[\p{L}\p{N}_]+)*)?$/u, 'Tulis seperti #NgopiBareng #Ngubar').default('#NgopiBareng')
+	}).prefault({}),
 	donation: strict({
 		enabled: z.boolean().default(false),
 		url: z.string().trim().max(300).refine((u) => u === '' || /^https:\/\//.test(u), 'Tautan harus diawali https://').default('')

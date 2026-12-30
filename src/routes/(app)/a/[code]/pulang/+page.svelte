@@ -18,7 +18,7 @@
 		<form method="POST" action="?/jawab" {@attach enhance()}><button class="btn penuh" name="aman" value="1">Sekarang aku sudah aman</button></form>
 	{:else if data.safe === 'ok'}
 		<div class="kotak angkat tumpuk" style="background:var(--hijau-muda)"><Icon n="perisai" s={40} /><h1>Syukurlah, terima kasih sudah mengabari.</h1></div>
-		<a class="btn utama" href="/a/{data.code}">Catat siapa yang datang</a><a class="btn" href="/buat?dari={data.code}"><Icon n="ulang" />Ngopi lagi di sini</a>
+		{#if data.bingkai}<a class="btn utama" href="/a/{data.code}/bingkai"><Icon n="kamera" />Bagikan foto berbingkai</a>{/if}<a class={['btn', { utama: !data.bingkai }]} href="/a/{data.code}">Catat siapa yang datang</a><a class="btn" href="/buat?dari={data.code}"><Icon n="ulang" />Ngopi lagi di sini</a>
 		<form method="POST" action="?/jawab" {@attach enhance()}><button class="teks" name="aman" value="0">Ternyata ada yang tidak beres</button></form>
 	{:else if !data.mulai}<h1>Ajakannya belum mulai</h1><a class="btn utama" href="/a/{data.code}">Lihat ajakan</a>
 	{:else}
