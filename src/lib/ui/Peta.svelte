@@ -54,7 +54,11 @@
 		if (!map) return;
 		const now = new Set(titik.map((t) => t.id));
 		for (const [id, p] of pins) if (!now.has(id)) { p.m.remove(); pins.delete(id); }
+		// Ajakan di kafe yang sama disusun ke atas supaya pinnya tidak saling menutupi.
+		const tumpuk = new Map<string, number>();
 		for (const t of titik) {
+			const k = `${t.lat},${t.lng}`, ke = tumpuk.get(k) ?? 0;
+			tumpuk.set(k, ke + 1);
 			let p = pins.get(t.id);
 			if (!p) {
 				const b = document.createElement('button');
@@ -64,7 +68,8 @@
 				p = { b, m: new lib.Marker({ element: b, anchor: 'bottom' }).setLngLat(t).addTo(map) };
 				pins.set(t.id, p);
 			}
-			p.m.setLngLat(t);
+			p.m.setLngLat(t).setOffset([0, ke * -52]);
+			p.b.classList.toggle('susun', ke > 0);
 			p.b.querySelector('.i span')!.textContent = t.label;
 			p.b.classList.toggle('polos', !t.label);
 			p.b.setAttribute('aria-label', t.aria);
@@ -106,6 +111,7 @@
 	:global(.pin-peta .i) { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px; background: var(--kuning); color: var(--tinta); border: var(--b); box-shadow: var(--bayang); font-weight: 800; font-size: 13px; white-space: nowrap; }
 	:global(.pin-peta[aria-pressed='true'] .i) { background: var(--tinta); color: var(--kuning); }
 	:global(.pin-peta.polos .i) { padding: 0; width: 44px; justify-content: center; gap: 0; }
+	:global(.pin-peta.susun i) { visibility: hidden; }
 	:global(.pin-peta i) { width: 3px; height: 14px; background: var(--tinta); margin-top: 4px; }
 	:global(.titik-saya) { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25); }
 </style>

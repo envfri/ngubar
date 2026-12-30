@@ -1,6 +1,6 @@
-import { sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { getConfig, secret } from '#lib/server/config.ts';
-import { db } from '#lib/server/db/index.ts';
+import { db, t } from '#lib/server/db/index.ts';
 import { env } from '#lib/server/env.ts';
 import { diskInfo } from '#lib/server/storage.ts';
 import type { PageServerLoad } from './$types';
@@ -21,7 +21,9 @@ export const load: PageServerLoad = async () => {
 	if (!env.oidcMock && !(await ada('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'))) awas.push({ t: 'Login Google belum dihubungkan.', h: '/admin/integrasi' });
 	if (c.safety.turnstile && !(await ada('TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET'))) awas.push({ t: 'Turnstile menyala di konfigurasi tetapi kuncinya belum diisi. Robot belum tersaring.', h: '/admin/integrasi' });
 	if (c.notify.email && (!(await ada('MAILKETING_TOKEN')) || !c.notify.emailFrom)) awas.push({ t: 'Mailketing belum dihubungkan. Email tidak terkirim.', h: '/admin/integrasi' });
+	const [cad] = await db.select().from(t.auditLog).where(eq(t.auditLog.action, 'cadangan.selesai')).orderBy(desc(t.auditLog.id)).limit(1);
+	if (!cad || Date.now() - cad.createdAt.getTime() > 2 * 864e5) awas.push({ t: cad ? 'Cadangan database terakhir lebih dari 2 hari lalu. Periksa ngubar-cadangan.timer di server.' : 'Database belum pernah dicadangkan. Nyalakan ngubar-cadangan.timer di server.', h: '/admin/integrasi' });
 	const disk = await diskInfo();
 	if (disk.free / disk.total < 0.1) awas.push({ t: 'Sisa disk server kurang dari 10%.', h: '/admin/integrasi' });
-	return { r: { ...r, tertua: r.tertua ? new Date(r.tertua) : null }, tren: [...tren], awas, disk, driver: c.storage.driver };
+	return { r: { ...r, tertua: r.tertua ? new Date(r.tertua) : null }, tren: [...tren], awas, disk, cadangan: cad ? { at: cad.createdAt, r2: !!(cad.detail as { r2?: boolean }).r2 } : null, driver: c.storage.driver };
 };

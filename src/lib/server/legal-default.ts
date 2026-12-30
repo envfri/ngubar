@@ -58,7 +58,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 
 - Foto chat dihapus {{hari_foto}} hari setelah dikirim. Isi chat dihapus 90 hari setelah ajakan selesai.
 - Isi chat hanya dibuka admin bila ada laporan, dan setiap pembukaan dicatat.
-- Setelah akun dihapus, data pribadimu dihapus. Untuk akun yang ditutup karena pelanggaran, kami menyimpan sidik acak dari email dan nomor supaya tidak bisa mendaftar lagi.
+- Setelah akun dihapus, data pribadimu dihapus. Salinan di cadangan terenkripsi terhapus paling lambat 14 hari kemudian. Untuk akun yang ditutup karena pelanggaran, kami menyimpan sidik acak dari email dan nomor supaya tidak bisa mendaftar lagi.
 
 ## Pihak yang memproses
 

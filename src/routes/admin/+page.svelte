@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { lalu, hari } from '#lib/shared/time.ts';
 	let { data } = $props();
-	const r = $derived(data.r), GB = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} GB` : `${Math.round(n / 1e6)} MB`), maks = $derived(Math.max(1, ...data.tren.map((x) => x.n)));
+	const r = $derived(data.r), GB = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.ceil(n / 1e3)} KB`), maks = $derived(Math.max(1, ...data.tren.map((x) => x.n)));
 	const kartu = $derived([
 		['Laporan menunggu', r.laporan, r.tertua ? `Tertua ${lalu(r.tertua)}` : 'Tidak ada antrean'], ['Ajakan aktif', r.aktif, `${r.aktif_isi} sudah ada yang gabung`], ['Tidak datang, 7 hari', r.hadir + r.absen ? `${Math.round((r.absen / (r.hadir + r.absen)) * 100)}%` : '–', `${r.absen} dari ${r.hadir + r.absen} kehadiran tercatat`], ['Pengguna', r.pengguna, `${r.baru7} baru dalam 7 hari · ${r.harian} aktif 24 jam`], ['Ajakan selesai, 7 hari', r.selesai7, 'Termasuk yang tanpa tamu'], ['Pesan ditahan, 7 hari', r.ditahan7, 'Nomor HP, tautan, uang']
 	] as const);
@@ -13,7 +13,7 @@
 <div class="kisi">
 	<section class="kotak tumpuk"><h2>Ajakan per hari, 14 hari terakhir</h2><div class="bar" role="img" aria-label="Jumlah ajakan per hari: {data.tren.map((x) => `${x.d} ${x.n}`).join(', ')}">{#each data.tren as x (x.d)}<div title="{hari(x.d)}: {x.n}"><span>{x.n || ''}</span><i style:height="{(x.n / maks) * 100}%"></i><small>{x.d.slice(8)}</small></div>{/each}</div></section>
 	<section class="kotak"><h2>Kesehatan server</h2>
-		<div class="atur"><span>Ukuran database</span><span>{GB(r.db)}</span></div><div class="atur"><span>Foto tersimpan<small>{data.driver === 'r2' ? 'Cloudflare R2' : 'Disk server'}</small></span><span>{r.foto_n} · {GB(r.foto_b)}</span></div><div class="atur"><span>Sisa disk</span><span>{GB(data.disk.free)} dari {GB(data.disk.total)}</span></div><div class="atur"><span>Antrean kirim<small>Push dan email yang belum terkirim</small></span><span>{r.antre}</span></div><div class="atur"><span>Gagal kirim, 24 jam</span><span>{r.gagal}</span></div></section>
+		<div class="atur"><span>Ukuran database</span><span>{GB(r.db)}</span></div><div class="atur"><span>Foto tersimpan<small>{data.driver === 'r2' ? 'Cloudflare R2' : 'Disk server'}</small></span><span>{r.foto_n} · {GB(r.foto_b)}</span></div><div class="atur"><span>Sisa disk</span><span>{GB(data.disk.free)} dari {GB(data.disk.total)}</span></div><div class="atur"><span>Cadangan terakhir<small>{data.cadangan?.r2 ? 'Tersalin ke R2' : 'Hanya di server ini'}</small></span><span>{data.cadangan ? lalu(data.cadangan.at) : 'Belum ada'}</span></div><div class="atur"><span>Antrean kirim<small>Push dan email yang belum terkirim</small></span><span>{r.antre}</span></div><div class="atur"><span>Gagal kirim, 24 jam</span><span>{r.gagal}</span></div></section>
 </div>
 <style>
 	.ang { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 14px; } .ang div { display: flex; flex-direction: column; gap: 2px; } .ang b { font-size: 30px; line-height: 1.2; }

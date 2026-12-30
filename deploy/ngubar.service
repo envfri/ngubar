@@ -1,0 +1,28 @@
+[Unit]
+Description=NGUBAR
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=ngubar
+Group=ngubar
+WorkingDirectory=/opt/ngubar
+EnvironmentFile=/etc/ngubar/env
+ExecStartPre=/usr/bin/node scripts/migrate.mjs
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/ngubar
+
+[Install]
+WantedBy=multi-user.target

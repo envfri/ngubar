@@ -37,6 +37,7 @@ async function r2Client() {
 	};
 }
 
+export const r2Raw = r2Client;
 export const r2Ready = async () => !!(await r2Client());
 /** Uji tulis, baca, dan hapus sungguhan sebelum admin boleh beralih ke R2. */
 export async function testR2(): Promise<{ ok: boolean; detail: string }> {

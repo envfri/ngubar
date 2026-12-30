@@ -1,0 +1,16 @@
+[Unit]
+Description=Cadangan harian NGUBAR
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=ngubar
+Group=ngubar
+WorkingDirectory=/opt/ngubar
+EnvironmentFile=/etc/ngubar/env
+ExecStart=/usr/bin/node scripts/cadangkan.mjs
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/ngubar

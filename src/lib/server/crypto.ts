@@ -15,6 +15,8 @@ export function decrypt(s: string): string {
 	d.setAuthTag(b.subarray(12, 28));
 	return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
 }
+/** Kunci khusus cadangan, diturunkan dari APP_KEY. */
+export const backupKey = () => key('cadangan');
 export const hmac = (s: string) => createHmac('sha256', macKey).update(s).digest('base64url');
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('base64url');
 export const token = (n = 32) => randomBytes(n).toString('base64url');
