@@ -12,7 +12,8 @@ import { allow } from '#lib/server/ratelimit.ts';
 import { saveImage } from '#lib/server/storage.ts';
 import { passTurnstile, turnstileKey } from '#lib/server/turnstile.ts';
 import { denied, deny, identitiesOf } from '#lib/server/users.ts';
-import { normalNomor } from '#lib/shared/rules.ts';
+import { periksaPesan } from '#lib/shared/filter.ts';
+import { BIO_DITOLAK, normalNomor, rapikanBio } from '#lib/shared/rules.ts';
 import { umur, wibDate } from '#lib/shared/time.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -40,7 +41,7 @@ export const actions: Actions = {
 		if (!u) redirect(303, '/masuk');
 		if (u.onboardedAt) redirect(303, '/');
 		const f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').trim();
-		const v = { nama: s('nama').replace(/\s+/g, ' '), email: s('email').toLowerCase(), lahir: s('lahir'), nomor: s('nomor'), gender: s('gender'), linkedin: s('linkedin').slice(0, 300) };
+		const v = { nama: s('nama').replace(/\s+/g, ' '), email: s('email').toLowerCase(), lahir: s('lahir'), nomor: s('nomor'), gender: s('gender'), bio: rapikanBio(s('bio')), linkedin: s('linkedin').slice(0, 300) };
 		if (!allow(`daftar:${getClientAddress()}`, 20, 600)) return fail(429, { v, errors: {} as Record<string, string>, message: 'Terlalu sering mencoba. Tunggu beberapa menit.' });
 		const c = await getConfig(), errors: Record<string, string> = {};
 		if (!namaSah(v.nama)) errors.nama = 'Isi nama lengkapmu.';
@@ -50,6 +51,7 @@ export const actions: Actions = {
 		const nomor = normalNomor(v.nomor);
 		if (!nomor) errors.nomor = 'Isi nomor HP yang benar, contoh 0812 3456 7890.';
 		if (!['cewek', 'cowok'].includes(v.gender)) errors.gender = 'Pilih cewek atau cowok.';
+		if (periksaPesan(v.bio).length) errors.bio = BIO_DITOLAK;
 		const usia = umur(v.lahir);
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(v.lahir) || Number.isNaN(Date.parse(v.lahir)) || usia < 0 || usia > 110) errors.lahir = 'Isi tanggal lahirmu.';
 		let li: string | null = null;
@@ -70,7 +72,7 @@ export const actions: Actions = {
 		let avatarKey: string | null = null;
 		const pic = ids.find((i) => i.picture)?.picture;
 		if (f.get('foto') === 'on' && pic) try { avatarKey = await fotoAkun(pic, u.id); } catch (e) { console.error('Foto akun gagal diambil:', (e as Error).message); }
-		await db.update(t.users).set({ fullName: v.nama, email, birthDate: v.lahir, phone: nomor, gender: v.gender as 'cewek' | 'cowok', avatarKey, onboardedAt: new Date() }).where(eq(t.users.id, u.id));
+		await db.update(t.users).set({ fullName: v.nama, email, birthDate: v.lahir, phone: nomor, gender: v.gender as 'cewek' | 'cowok', bio: v.bio, avatarKey, onboardedAt: new Date() }).where(eq(t.users.id, u.id));
 		await consentAll(u.id);
 		// Kalau username-nya baru saja direbut orang lain, pendaftaran tetap jadi dan kolomnya diminta lagi di aplikasi.
 		if (li) await antreLinkedin(u, li, v.nama).catch((e) => console.error('LinkedIn belum tersimpan:', (e as Error).message));

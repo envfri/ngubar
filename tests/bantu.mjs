@@ -63,8 +63,9 @@ export async function masuk(p, prov, nama, email, next = '') {
 	await p.fill('[name=name]', nama); await p.fill('[name=email]', email); await p.click('button');
 	await p.waitForURL((u) => u.origin === ORIGIN);
 }
-export async function daftar(p, { lahir = '1998-03-14', nomor, gender = 'cowok', nama, linkedin = 'uji-' + nomor.slice(-7) } = {}) {
+export async function daftar(p, { lahir = '1998-03-14', nomor, gender = 'cowok', nama, linkedin = 'uji-' + nomor.slice(-7), bio } = {}) {
 	if (nama) await p.fill('[name=nama]', nama);
+	if (bio) await p.fill('[name=bio]', bio);
 	await p.fill('[name=linkedin]', linkedin); await p.fill('[name=lahir]', lahir); await p.fill('[name=nomor]', nomor); await p.locator(`input[name=gender][value=${gender}]`).check({ force: true }); await p.check('[name=setuju]');
 	await p.click('text=Mulai ngubar'); await p.waitForURL((u) => u.pathname !== '/daftar');
 }

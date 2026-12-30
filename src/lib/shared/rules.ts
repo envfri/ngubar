@@ -5,6 +5,10 @@ import { jamZona, tglZona, type Zona } from './time.ts';
 export const TAGS = {
 	santai: 'Ngobrol santai', wfc: 'WFC bareng', buku: 'Bahas buku & film', bahasa: 'Latihan bahasa', karier: 'Tukar cerita kerja', main: 'Main board game'
 } as const;
+/** Perkenalan singkat di profil ("Siapa kamu?"). */
+export const MAKS_BIO = 160;
+export const rapikanBio = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, MAKS_BIO);
+export const BIO_DITOLAK = 'Jangan tulis nomor HP, tautan, akun medsos, atau penawaran.';
 export type Tag = keyof typeof TAGS;
 export const AUDIENCE = { bebas: 'Bebas', cewek: 'Khusus cewek', cowok: 'Khusus cowok' } as const;
 export type Aud = keyof typeof AUDIENCE;

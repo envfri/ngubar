@@ -2,9 +2,10 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { bacaLinkedin, urlLinkedin } from '#lib/shared/linkedin.ts';
+	import { MAKS_BIO } from '#lib/shared/rules.ts';
 	import Turnstile from '#lib/ui/Turnstile.svelte';
 	let { data, form } = $props();
-	let sibuk = $state(false), linkedin = $state(untrack(() => form?.v?.linkedin ?? ''));
+	let sibuk = $state(false), linkedin = $state(untrack(() => form?.v?.linkedin ?? '')), bio = $state(untrack(() => form?.v?.bio ?? ''));
 	const li = $derived(bacaLinkedin(linkedin));
 	const e = $derived((form?.errors ?? {}) as Record<string, string>);
 	const v = $derived(form?.v);
@@ -12,7 +13,7 @@
 <svelte:head><title>Lengkapi data · {data.site}</title></svelte:head>
 <main class="halaman wadah">
 	<form method="POST" action="/keluar"><button class="teks">Keluar</button></form>
-	<div class="tumpuk rapat"><h1>Lengkapi data dirimu</h1><p class="redup">Sekali saja. Yang tampil ke orang lain hanya nama depan, inisial, dan usia.</p></div>
+	<div class="tumpuk rapat"><h1>Lengkapi data dirimu</h1><p class="redup">Sekali saja. Yang tampil ke orang lain hanya nama depan, inisial, usia, dan perkenalanmu.</p></div>
 	{#if data.galat}<p class="pesan awas" role="alert">Akun itu belum bisa dihubungkan. Mungkin sudah dipakai, atau prosesnya dibatalkan.</p>{/if}
 	{#if form?.message}<p class="pesan salah" role="alert">{form.message}</p>{/if}
 
@@ -35,6 +36,7 @@
 			{#if e.gender}<span class="salah">{e.gender}</span>{/if}
 			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok, dan terlihat oleh calon peserta kalau kamu menjadi host. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
 		</fieldset>
+		<label class="isian penuh">Siapa kamu? (opsional)<textarea name="bio" rows="2" maxlength={MAKS_BIO} placeholder="Desainer produk. Suka kopi susu dan film." aria-invalid={!!e.bio} bind:value={bio}></textarea>{#if e.bio}<span class="salah">{e.bio}</span>{/if}<span class="bantu">Ceritakan singkat, misalnya pekerjaan dan hal yang kamu suka. Tampil di profil dan di ajakanmu. {MAKS_BIO - bio.length} karakter lagi.</span></label>
 		{#if data.akun.some((a) => a.foto)}<label class="centang"><input type="checkbox" name="foto" checked />Pakai foto dari akunku sebagai foto profil</label>{/if}
 		<label class="centang"><input type="checkbox" name="setuju" required /><span>Aku berusia {data.minAge} tahun ke atas, setuju dengan <a href="/legal/aturan-main" target="_blank">Aturan Main</a> dan <a href="/legal/privasi" target="_blank">Kebijakan Privasi</a>, dan paham bahwa setiap pertemuan adalah <a href="/legal/tanggung-jawab" target="_blank">tanggung jawabku sendiri</a>.</span></label>
 		{#if e.setuju}<span class="salah">{e.setuju}</span>{/if}
@@ -44,7 +46,7 @@
 	</form>
 </main>
 <style>
-	@media (min-width: 900px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; padding: 28px; background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)) { grid-column: 1 / -1; } }
+	@media (min-width: 900px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; padding: 28px; background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)), .penuh { grid-column: 1 / -1; } }
 	fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-bottom: 6px; }
 	.g3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pil { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 6px; text-align: center; line-height: 1.2; background: var(--putih); border: var(--b); border-radius: var(--r); font-size: 14px; font-weight: 800; cursor: pointer; }

@@ -51,13 +51,13 @@
 
 		<section class="kotak angkat tumpuk" style="gap:12px">
 			<div class="baris"><Avatar u={a.host} s={48} /><div class="mulur"><span class="mini redup" style="font-weight:700">Host</span><br /><b>{a.host.nama}, {a.host.umur}</b>{#if !data.tamu}{' '}<Gender g={a.hostGender} />{/if}<br /><Trust u={a.host} /></div>{#if !data.tamu}<a class="btn kecil" href="/u/{a.host.id}">Profil</a>{/if}</div>
-			{#if a.host.bio}<p class="kecil">{a.host.bio}</p>{/if}
+			{#if a.host.bio}<p class="kecil bio">{a.host.bio}</p>{:else if data.me?.isHost && buka}<a class="kecil" href="/akun#profil">Tulis siapa kamu, supaya calon teman ngopi lebih kenal</a>{/if}
 		</section>
 
 		{#if data.menunggu.length}
 			<section class="kotak tumpuk"><h2>Minta gabung</h2>
 				{#each data.menunggu as u (u.id)}
-					<div class="baris bungkus"><Avatar {u} /><a class="mulur" href="/u/{u.id}" style="text-decoration:none"><b>{u.nama}, {u.umur}</b><br /><Trust {u} /></a>{#if data.linkedin[u.id] && u.id !== data.saya?.id}<a class="mini tebal" href={data.linkedin[u.id]} target="_blank" rel="noopener noreferrer">LinkedIn</a>{/if}
+					<div class="baris bungkus"><Avatar {u} /><a class="mulur" href="/u/{u.id}" style="text-decoration:none"><b>{u.nama}, {u.umur}</b><br /><Trust {u} />{#if u.bio}<br /><span class="mini">{u.bio}</span>{/if}</a>{#if data.linkedin[u.id] && u.id !== data.saya?.id}<a class="mini tebal" href={data.linkedin[u.id]} target="_blank" rel="noopener noreferrer">LinkedIn</a>{/if}
 						<form method="POST" action="?/putuskan" {@attach enhance()} class="baris"><input type="hidden" name="id" value={u.id} /><button class="btn kecil" name="terima" value="0">Tolak</button><button class="btn kecil hijau" name="terima" value="1">Terima</button></form></div>
 				{/each}
 			</section>

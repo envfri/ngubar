@@ -67,6 +67,7 @@
 	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt, a.place.tz)} · {rentang(a.startsAt, a.endsAt, a.place.tz)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
 	<p class="ket">{a.description || TAGS[a.tag as Tag]}</p>
 	<div class="baris host"><Avatar u={a.host} s={36} /><span class="mulur"><b class="kecil">{a.host.nama}, {a.host.umur}</b>{' '}<Gender g={a.hostGender} s={18} /><br /><Trust u={a.host} /></span>{#if !besar}<span class="tanda">{TAGS[a.tag as Tag]}</span>{/if}</div>
+	{#if a.host.bio}<p class="bio">{a.host.bio}</p>{/if}
 {/snippet}
 
 <h1 class="sr">Peta ajakan</h1>
@@ -140,6 +141,7 @@
 	.thumb { width: 56px; height: 56px; object-fit: cover; border: var(--b); border-radius: 12px; flex: none; }
 	.nama { font-size: 17px; line-height: 1.25; } .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; font-weight: 700; } .meta span { display: flex; align-items: center; gap: 6px; }
 	.ket { font-size: 14.5px; line-height: 1.45; } .host { padding-top: 10px; border-top: 1.5px dashed #b9c2ba; line-height: 1.35; }
+	.bio { font-size: 13.5px; line-height: 1.4; color: var(--redup); display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } .list .bio { -webkit-line-clamp: 2; line-clamp: 2; }
 	.item { display: flex; flex-direction: column; gap: 9px; text-decoration: none; } .item.aktif { box-shadow: var(--bayang); }
 	.mode-daftar { min-height: 0; } .mode-daftar .petak, .mode-daftar .lembar { display: none; }
 	.mode-daftar .kolom { position: static; flex: 1; min-width: 0; pointer-events: auto; } .mode-daftar .list { display: flex; padding: 14px 16px 24px; } .hitung { font-size: 16px; }
