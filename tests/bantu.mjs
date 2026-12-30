@@ -17,13 +17,16 @@ export const PORT = 3111 + SLOT * 10, ORIGIN = `http://localhost:${PORT}`, KEY =
 export const ENV = { ...process.env, NODE_ENV: 'production', DATABASE_URL: DB, APP_KEY: KEY, ORIGIN, PORT: String(PORT), HOST: '127.0.0.1', OWNER_EMAIL: 'pemilik@contoh.test', DATA_DIR: mkdtempSync(join(tmpdir(), 'ngubar-')), OIDC_MOCK_BASE: process.env.E2E_TANPA_OIDC ? '' : `http://localhost:${OIDC}`, BODY_SIZE_LIMIT: '9M', MAILKETING_URL: `http://localhost:${LUAR}/mailketing`, R2_ENDPOINT: `http://localhost:${LUAR}/r2` };
 const procs = [];
 /** Mailketing dan R2 tiruan. */
-export const surat = [], ember = new Map();
+export const surat = [], ember = new Map(), mailketing = { status: 200, dicoba: 0 };
 const tiruan = createServer(async (req, res) => {
 	const b = []; for await (const c of req) b.push(c);
 	if (req.url.startsWith('/mailketing/')) {
 		if (req.headers['x-api-token'] !== 'token-rahasia-123') { res.statusCode = 401; return res.end('{"success":false,"message":"Invalid token"}'); }
 		if (req.url.endsWith('/credits')) return res.end('{"success":true,"data":{"credits":1500},"message":"OK"}');
-		surat.push(JSON.parse(Buffer.concat(b))); return res.end('{"success":true,"message":"Queued"}');
+		if (req.url.endsWith('/senders')) return res.end('{"success":true,"data":{"senders":[{"email":"halo@ngubar.test"}]},"message":"OK"}');
+		mailketing.dicoba++;
+		if (mailketing.status !== 200) { res.statusCode = mailketing.status; return res.end('{"success":false,"data":null,"message":"Insufficient credits"}'); }
+		const s = JSON.parse(Buffer.concat(b)); s.id = `api.${surat.push(s)}@ngubar.test`; return res.end(JSON.stringify({ success: true, data: { message_id: `<${s.id}>` }, message: 'Email queued successfully' }));
 	}
 	if (!req.headers.authorization?.startsWith('AWS4-HMAC-SHA256')) { res.statusCode = 403; return res.end(); }
 	if (req.method === 'PUT') { ember.set(req.url, Buffer.concat(b)); return res.end(); }

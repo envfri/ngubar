@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const blok = await db.select({ id: t.blocks.blockedId }).from(t.blocks).where(eq(t.blocks.blockerId, u.id));
 	const sanksi = await db.select().from(t.sanctions).where(and(eq(t.sanctions.userId, u.id), ne(t.sanctions.kind, 'restore'), gt(t.sanctions.createdAt, new Date(Date.now() - 180 * 864e5)))).orderBy(desc(t.sanctions.id)).limit(5);
 	return {
-		akun: { nama: u.fullName, email: u.email, nomor: u.phone, bio: u.bio, kota: u.city, push: u.pushOn, surel: u.emailOn }, ids: ids.map((i) => ({ p: i.provider, nama: i.name })), google: await providerReady('google'), li: { username: u.linkedin ?? '', cek: u.linkedinCek, alasan: u.linkedinAlasan }, sisaNama: Math.max(0, c.account.nameChangesPerMonth - (await gantiNama(u.id))),
+		akun: { nama: u.fullName, email: u.email, nomor: u.phone, bio: u.bio, kota: u.city, push: u.pushOn, surel: u.emailOn, mental: !!u.emailMental }, ids: ids.map((i) => ({ p: i.provider, nama: i.name })), google: await providerReady('google'), li: { username: u.linkedin ?? '', cek: u.linkedinCek, alasan: u.linkedinAlasan }, sisaNama: Math.max(0, c.account.nameChangesPerMonth - (await gantiNama(u.id))),
 		perluGender: !u.gender, sandi: await punyaSandi(u.id), kabari: c.notify.areaAlerts, area: (await myAreas(u.id)).length, vapid: await vapidPublic(), kanal: { push: c.notify.push, email: c.notify.email }, kontak: c.site.contactEmail, blokir: [...(await publicUsers(blok.map((b) => b.id))).values()].map((p) => ({ id: p.id, nama: p.nama })),
 		sanksi: sanksi.map((s) => ({ id: s.id, kind: s.kind, reason: s.reason, at: s.createdAt })), galat: url.searchParams.get('galat'), tertaut: url.searchParams.has('tertaut')
 	};

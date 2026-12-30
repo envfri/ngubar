@@ -23,6 +23,7 @@ export const TEMPLATES = {
 	pulang: { label: 'Sudah pulang aman?', email: false, title: 'Sudah pulang aman?', body: 'Dari ngopi di {kafe}. Jawab sekali ketuk.' },
 	'admin-aman': { label: 'Untuk moderator: ada yang butuh bantuan', email: true, title: 'Butuh bantuan: {orang}', body: '{orang} menjawab belum aman setelah ngopi di {kafe}. Segera hubungi.' },
 	'foto-kafe': { label: 'Foto kafe disetujui', email: false, title: 'Fotomu tampil di {kafe}', body: 'Terima kasih! Orang lain sekarang bisa melihat tempatnya sebelum datang.' },
+	'admin-email': { label: 'Untuk pemilik: email bermasalah', email: false, title: 'Email tidak terkirim', body: '{sebab}. Email ditahan dan dicoba lagi tiap 15 menit.' },
 	admin: { label: 'Untuk moderator: laporan baru', email: true, title: 'Laporan baru: {kategori}', body: '{orang} dilaporkan. Buka antrean moderasi.' }
 } as const;
 export type TemplateType = keyof typeof TEMPLATES;

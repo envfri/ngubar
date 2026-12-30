@@ -16,7 +16,7 @@ export const init: ServerInit = async () => {
 };
 
 /** Halaman yang boleh dibuka tanpa masuk. Selain ini, semua butuh akun yang lengkap. */
-const PUBLIC = [/^\/masuk$/, /^\/auth\//, /^\/legal\//, /^\/foto\/tempat-/, /^\/a\/[a-z0-9]+$/, /^\/a\/[a-z0-9]+\/kartu$/, /^\/donasi$/, /^\/tentang$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/keluar$/, /^\/sehat$/];
+const PUBLIC = [/^\/masuk$/, /^\/auth\//, /^\/legal\//, /^\/foto\/tempat-/, /^\/a\/[a-z0-9]+$/, /^\/a\/[a-z0-9]+\/kartu$/, /^\/donasi$/, /^\/tentang$/, /^\/berhenti\/[^/]+\/[^/]+$/, /^\/api\/mailketing\/[^/]+$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/keluar$/, /^\/sehat$/];
 const HALF = [/^\/daftar$/, /^\/persetujuan$/, /^\/sandi$/]; // sudah masuk, belum lengkap
 
 // Menolak aturan baru tidak boleh menghalangi orang mengunduh atau menghapus datanya.

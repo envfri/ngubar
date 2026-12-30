@@ -58,7 +58,7 @@ export const configSchema = z.object({
 		areaAlerts: z.boolean().default(true),
 		areaPerDay: int(1, 20).default(3),
 		emailFromName: z.string().trim().max(60).default('NGUBAR'),
-		emailFrom: z.string().trim().max(120).default('')
+		emailFrom: z.string().trim().toLowerCase().max(120).refine((s) => s === '' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s), 'Tulis alamat email, contoh: no-reply@ngubar.id').default('no-reply@ngubar.id')
 	}).prefault({}),
 	map: strict({
 		styleUrl: z.string().trim()

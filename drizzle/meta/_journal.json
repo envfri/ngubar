@@ -50,6 +50,13 @@
       "when": 1798622137753,
       "tag": "0006_hapus_name_match",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798628742255,
+      "tag": "0007_email_log",
+      "breakpoints": true
     }
   ]
 }

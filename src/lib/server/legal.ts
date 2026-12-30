@@ -12,12 +12,14 @@ export async function currentDocs(): Promise<Doc[]> {
 	cache = { at: Date.now(), docs };
 	return docs;
 }
+/** Naskah yang perubahan terakhirnya hanya penjelasan kecil, sehingga pengguna versi sebelumnya tidak perlu menyetujui lagi. */
+const KECIL = new Set<string>(['privasi']);
 export async function ensureLegal() {
 	await db.insert(t.legalDocs).values(Object.entries(LEGAL).map(([slug, d]) => ({ slug, version: 1, title: d.title, body: d.body, consentVersion: 1 }))).onConflictDoNothing();
 	// Naskah bawaan yang belum pernah diubah admin ikut diperbarui, dan pengguna diminta menyetujui lagi. Naskah yang sudah disunting tidak disentuh.
 	for (const d of await db.selectDistinctOn([t.legalDocs.slug]).from(t.legalDocs).orderBy(t.legalDocs.slug, sql`${t.legalDocs.version} desc`)) {
 		if (!isLegal(d.slug) || d.byId || LEGAL[d.slug].body === d.body) continue;
-		await db.insert(t.legalDocs).values({ slug: d.slug, version: d.version + 1, title: LEGAL[d.slug].title, body: LEGAL[d.slug].body, consentVersion: d.version + 1 }).onConflictDoNothing();
+		await db.insert(t.legalDocs).values({ slug: d.slug, version: d.version + 1, title: LEGAL[d.slug].title, body: LEGAL[d.slug].body, consentVersion: d.version > 1 && KECIL.has(d.slug) ? d.consentVersion : d.version + 1 }).onConflictDoNothing();
 	}
 	cache = null;
 	await db.insert(t.categories).values([

@@ -34,6 +34,8 @@ export const users = pgTable('users', {
 	linkedinTolak: integer('linkedin_tolak').notNull().default(0),
 	pushOn: boolean('push_on').notNull().default(true),
 	emailOn: boolean('email_on').notNull().default(true),
+	/** Alasan email ke alamat ini mental. Bila terisi, email tidak dikirim lagi. */
+	emailMental: text('email_mental'),
 	totpSecret: text('totp_secret'),
 	totpLastStep: integer('totp_last_step').notNull().default(0),
 	onboardedAt: at('onboarded_at'),
@@ -229,6 +231,16 @@ export const areaAlerts = pgTable('area_alerts', {
 }, (t) => [primaryKey({ columns: [t.userId, t.city, t.area] }), index('area_alerts_area_ix').on(t.city, t.area)]);
 
 // Penghitung pemakaian layanan luar, misalnya "google-foto:2027-01".
+export const emailLog = pgTable('email_log', {
+	id: bigserial('id', { mode: 'number' }).primaryKey(),
+	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	type: text('type').notNull(),
+	status: text('status').$type<'terkirim' | 'gagal' | 'mental'>().notNull(),
+	messageId: text('message_id'),
+	detail: text('detail'),
+	createdAt: now('created_at')
+}, (t) => [index('email_log_user_ix').on(t.userId, t.messageId), index('email_log_at_ix').on(t.createdAt)]);
+
 export const counters = pgTable('counters', { key: text('key').primaryKey(), n: integer('n').notNull().default(0) });
 
 export const blocks = pgTable('blocks', {

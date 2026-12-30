@@ -2,6 +2,7 @@ import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import { purgeSessions } from './auth.ts';
 import { getConfig } from './config.ts';
 import { db, t } from './db/index.ts';
+import { purgeEmailLog } from './email.ts';
 import { alertAreas } from './area.ts';
 import { completeInvitation, memberIds, sweepWaitlist, waktu } from './invitations.ts';
 import { askSafe } from './safe.ts';
@@ -45,6 +46,7 @@ export async function daily() {
 	await step('sesi', purgeSessions);
 	await step('daftar-batal', () => db.delete(t.users).where(and(isNull(t.users.onboardedAt), eq(t.users.role, 'user'), lt(t.users.createdAt, new Date(Date.now() - 7 * 864e5)))));
 	await step('tertahan', () => db.delete(t.heldMessages).where(lt(t.heldMessages.createdAt, new Date(Date.now() - 90 * 864e5))));
+	await step('catatan-email', purgeEmailLog);
 	await step('kotak-masuk', () => db.delete(t.notifications).where(lt(t.notifications.createdAt, new Date(Date.now() - 90 * 864e5))));
 	await step('pesan', () => db.execute(sql`delete from messages m using invitations i where i.id = m.invitation_id and i.ends_at < now() - interval '90 days' and not exists (select 1 from reports r where r.invitation_id = i.id and r.status = 'open')`));
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import sharp from 'sharp';
-import { aksi, akun, api, besok, buat, daftar, detik, ember, foto, id, lapor, lewat, log, masuk, mulai, orang, ORIGIN, pesan, skor, sql, surat, totp, tunggu, tutup, uji } from './bantu.mjs';
+import { aksi, akun, api, besok, buat, daftar, detik, ember, foto, id, lapor, lewat, log, mailketing, masuk, mulai, orang, ORIGIN, pesan, skor, sql, surat, totp, tunggu, tutup, uji } from './bantu.mjs';
 
 try {
 	await mulai();
@@ -123,9 +123,25 @@ try {
 	});
 	await uji('rahasia terenkripsi dan tidak pernah dikirim balik', async () => { await bos.goto(ORIGIN + '/admin/integrasi'); await bos.fill('[name=MAILKETING_TOKEN]', 'token-rahasia-123'); await bos.click('text=Simpan Mailketing'); await bos.waitForSelector('text=Tersimpan terenkripsi'); await bos.reload(); assert.ok(!(await bos.content()).includes('token-rahasia-123')); assert.ok(!(await sql`select value from secrets where key = 'MAILKETING_TOKEN'`)[0].value.includes('token')); await foto(bos, 'a-integrasi', true); });
 	await uji('email lewat Mailketing: isi, pengirim, dan penerima benar', async () => {
-		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.fill('[name="notify.emailFrom"]', 'halo@ngubar.test'); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=berlaku.'); await bos.goto(ORIGIN + '/admin/integrasi'); await bos.waitForSelector('text=Sisa kredit 1.500'); await bos.click('text=Kirim email uji'); await bos.waitForSelector('text=Email uji dikirim');
+		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.fill('[name="notify.emailFrom"]', 'halo@ngubar.test'); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=berlaku.'); await bos.goto(ORIGIN + '/admin/integrasi'); await bos.waitForSelector('text=1.500'); await bos.click('text=Kirim email uji'); await bos.waitForSelector('text=Email uji dikirim');
 		const c = await buat(raka, { mulai: '12:00', selesai: '13:00', guests: 2 }); await aksi(sari, `/a/${c}?/gabung`, {});
 		const m = await tunggu(() => surat.find((x) => x.recipient === 'raka@contoh.test' && x.subject.includes('gabung'))); assert.deepEqual([m.from_email, m.from_name, m.subject], ['halo@ngubar.test', 'NGUBAR', 'Sari A. gabung ajakanmu']); assert.match(m.content, new RegExp(`${ORIGIN}/a/${c}`)); assert.ok(!surat.some((x) => /Anindya/.test(x.content)));
+	});
+	await uji('email: HTML dikenali Mailketing, bisa berhenti tanpa masuk, dan status pengirim terbaca', async () => {
+		const m = surat.find((x) => x.recipient === 'raka@contoh.test'); assert.ok(m.content.includes('<html>')); assert.ok(!/undefined|\[object/.test(m.content)); const url = m.content.match(/href="([^"]*\/berhenti\/[^"]*)"/)[1], p = await orang();
+		assert.equal((await api(p, url.replace(ORIGIN, '').slice(0, -1) + 'x')).status(), 404); await p.goto(url); assert.equal((await sql`select email_on from users where email = 'raka@contoh.test'`)[0].email_on, true); await foto(p, 'berhenti'); await p.click('text=Ya, berhenti'); await p.waitForSelector('text=Email sudah dimatikan'); assert.equal((await sql`select email_on from users where email = 'raka@contoh.test'`)[0].email_on, false); await p.click('text=Nyalakan lagi'); await p.waitForSelector('text=Berhenti menerima email?');
+		await bos.goto(ORIGIN + '/admin/integrasi'); await bos.waitForSelector('text=Kesehatan email'); assert.equal(await bos.locator('text=belum terverifikasi di Mailketing').count(), 0); await foto(bos, 'a-email', true);
+	});
+	await uji('webhook mental: kunci diperiksa, alamat mati dihentikan, gangguan sementara dihitung', async () => {
+		const url = (await bos.inputValue('input[readonly]')).replace(ORIGIN, ''), t = await orang(), kirim = (u, data) => t.request.fetch(ORIGIN + u, { method: 'POST', data }), m = surat.findLast((x) => x.recipient === 'raka@contoh.test'), mental = async (e) => (await sql`select email_mental from users where email = ${e}`)[0].email_mental, b = { type: 'bounce', email: 'Raka@contoh.test', date: '2026-08-18 10:20:00' };
+		assert.equal((await kirim(url.slice(0, -1) + '_', b)).status(), 404); for (let i = 0; i < 3; i++) assert.equal((await kirim(url, { ...b, reason: 'Mailbox full', message_id: m.id })).status(), 200); assert.equal(await mental('raka@contoh.test'), null);
+		await kirim(url, { ...b, reason: '550 User Unknown', message_id: 'lain' }); assert.match(await mental('raka@contoh.test'), /User Unknown/); await kirim(url, { type: 'unsubscribe', email: 'dewi@contoh.test' }); assert.equal((await sql`select email_on from users where email = 'dewi@contoh.test'`)[0].email_on, false); assert.equal((await kirim(url, { type: 'bounce', email: 'tidak@ada.test' })).status(), 200);
+		await bos.goto(`${ORIGIN}/admin/pengguna/${await id('raka@contoh.test')}`); await bos.click('text=Coba kirim lagi'); await bos.waitForSelector('text=dikirim lagi'); assert.equal(await mental('raka@contoh.test'), null);
+	});
+	await uji('kredit habis: email ditahan, percobaan berhenti, dan pemilik dikabari sekali', async () => {
+		mailketing.status = 402; const awal = mailketing.dicoba, k = await buat(raka, { mulai: '18:00', selesai: '19:00', guests: 2 }); assert.equal(typeof k, 'string', JSON.stringify(k)); await aksi(sari, `/a/${k}?/gabung`, {}); await tunggu(async () => (await sql`select 1 from notifications where type = 'admin-email'`).length === 1); await aksi(sari, `/a/${k}?/keluar`, {});
+		await tunggu(async () => (await sql`select count(*)::int n from pgboss.job where name = 'kirim' and state = 'created' and start_after > now() + interval '10 minutes'`)[0].n >= 2); assert.equal(mailketing.dicoba, awal + 1); assert.equal((await sql`select count(*)::int n from notifications where type = 'admin-email'`)[0].n, 1);
+		mailketing.status = 200; await bos.goto(ORIGIN + '/admin/integrasi'); await bos.click('text=Kirim email uji'); await bos.waitForSelector('text=Email uji dikirim'); const n = surat.length; await sql`update pgboss.job set start_after = now() where name = 'kirim' and state = 'created'`; await tunggu(() => surat.length >= n + 2); await aksi(raka, `/a/${k}?/batalkan`, { alasan: 'Uji selesai' });
 	});
 	await uji('R2: diuji dulu, unggahan baru ke R2, berkas lama ikut pindah dan tetap terbuka', async () => {
 		await bos.goto(ORIGIN + '/admin/integrasi'); for (const [k, v] of [['R2_ACCOUNT_ID', 'akun'], ['R2_BUCKET', 'ember'], ['R2_ACCESS_KEY_ID', 'kunci'], ['R2_SECRET_ACCESS_KEY', 'rahasia']]) await bos.fill(`[name=${k}]`, v);

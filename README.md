@@ -26,6 +26,10 @@ Setelah itu:
 
 Versi baru: `sudo bash deploy/perbarui.sh`. Versi lama tetap jalan bila build gagal.
 
+### Email
+
+Mailketing API v2. Verifikasi domain pengirim di Mailketing (menu Add Domain), isi alamat pengirim di **Admin > Konfigurasi**, lalu token di **Admin > Integrasi**. Kartu *Kesehatan email* di halaman itu menampilkan kredit, status domain, kegagalan terakhir, dan alamat webhook yang perlu ditempel di Mailketing untuk *Bounce* dan *Unsubscribe*. Alamat yang mental permanen, atau tiga kali dalam 30 hari, tidak dikirimi lagi. Bila token, kredit, atau domainnya bermasalah, email ditahan dan dicoba lagi tiap 15 menit selama 3 jam.
+
 ### Alamat IP dan domain
 
 ```bash

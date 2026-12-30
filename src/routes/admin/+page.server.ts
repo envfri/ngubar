@@ -1,6 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { getConfig, secret } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
+import { emailCredits, kesehatanEmail } from '#lib/server/email.ts';
 import { env } from '#lib/server/env.ts';
 import { diskInfo } from '#lib/server/storage.ts';
 import type { PageServerLoad } from './$types';
@@ -21,6 +22,11 @@ export const load: PageServerLoad = async () => {
 	if (!env.oidcMock && !(await ada('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'))) awas.push({ t: 'Login Google belum dihubungkan.', h: '/admin/integrasi' });
 	if (c.safety.turnstile && !(await ada('TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET'))) awas.push({ t: 'Turnstile menyala di konfigurasi tetapi kuncinya belum diisi. Robot belum tersaring.', h: '/admin/integrasi' });
 	if (c.notify.email && (!(await ada('MAILKETING_TOKEN')) || !c.notify.emailFrom)) awas.push({ t: 'Mailketing belum dihubungkan. Email tidak terkirim.', h: '/admin/integrasi' });
+	else if (c.notify.email) {
+		const [k, e] = await Promise.all([emailCredits(), kesehatanEmail()]);
+		if (e.galat) awas.push({ t: `Email terakhir gagal terkirim. ${e.galat.detail}`, h: '/admin/integrasi' });
+		else if (k !== null && k < 200) awas.push({ t: `Kredit Mailketing tinggal ${k} email.`, h: '/admin/integrasi' });
+	}
 	const [cad] = await db.select().from(t.auditLog).where(eq(t.auditLog.action, 'cadangan.selesai')).orderBy(desc(t.auditLog.id)).limit(1);
 	// Cadangan berjalan tiap pukul 02.00. Pemasangan yang umurnya belum lebih dari sehari memang belum punya.
 	const [{ sejak }] = await db.select({ sejak: sql<string | null>`min(${t.users.createdAt})` }).from(t.users), baru = !!sejak && Date.now() - new Date(sejak).getTime() < 26 * 36e5;

@@ -71,7 +71,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 
 ## Pihak yang memproses
 
-- Google untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email, serta layanan push dari pembuat browsermu.
+- Google untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email (kami mencatat jenis dan hasil pengirimannya selama 30 hari, tanpa isinya), serta layanan push dari pembuat browsermu.
 - Peta dimuat dari OpenFreeMap. Foto kafe di halaman ajakan bisa dimuat langsung dari Google Maps, sehingga Google menerima alamat IP dan jenis browsermu sesuai [kebijakannya](https://policies.google.com/privacy).
 
 ## Hakmu

@@ -15,9 +15,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	await audit(locals.user!.id, 'pengguna.dibuka', u.id);
 	const [ids, sanksi, laporan, [n], absen, pu] = await Promise.all([identitiesOf(u.id), db.select().from(t.sanctions).where(eq(t.sanctions.userId, u.id)).orderBy(desc(t.sanctions.id)), db.select().from(t.reports).where(eq(t.reports.reportedId, u.id)).orderBy(desc(t.reports.id)),
 		db.execute<{ host: number; ikut: number }>(sql`select count(*) filter (where is_host)::int host, count(*) filter (where not is_host)::int ikut from participants where user_id = ${u.id} and status = 'joined'`), noShows(u.id, 365), publicUsers([u.id])]);
-	return { bolehHapus: locals.user!.role === 'owner' && u.role === 'user', p: pu.get(u.id)!, u: { id: u.id, nama: u.fullName, email: u.email, nomor: u.phone, lahir: u.birthDate, umur: umur(u.birthDate), gender: u.gender, status: u.status, until: u.restrictedUntil, alasan: u.statusReason, hidden: u.hidden, li: u.linkedin ? { username: u.linkedin, url: urlLinkedin(u.linkedin), cek: u.linkedinCek, alasan: u.linkedinAlasan } : null, role: u.role, at: u.createdAt }, ids: ids.map((i) => ({ p: i.provider, nama: i.name, email: i.email })), sanksi: sanksi.map((s) => ({ id: s.id, kind: s.kind, reason: s.reason, at: s.createdAt })), laporan: laporan.map((r) => ({ id: r.id, category: r.category, status: r.status, at: r.createdAt })), n, absen };
+	return { mental: u.emailMental, bolehHapus: locals.user!.role === 'owner' && u.role === 'user', p: pu.get(u.id)!, u: { id: u.id, nama: u.fullName, email: u.email, nomor: u.phone, lahir: u.birthDate, umur: umur(u.birthDate), gender: u.gender, status: u.status, until: u.restrictedUntil, alasan: u.statusReason, hidden: u.hidden, li: u.linkedin ? { username: u.linkedin, url: urlLinkedin(u.linkedin), cek: u.linkedinCek, alasan: u.linkedinAlasan } : null, role: u.role, at: u.createdAt }, ids: ids.map((i) => ({ p: i.provider, nama: i.name, email: i.email })), sanksi: sanksi.map((s) => ({ id: s.id, kind: s.kind, reason: s.reason, at: s.createdAt })), laporan: laporan.map((r) => ({ id: r.id, category: r.category, status: r.status, at: r.createdAt })), n, absen };
 };
 export const actions: Actions = {
+	emailLagi: async ({ params, locals }) => {
+		await db.update(t.users).set({ emailMental: null }).where(eq(t.users.id, (await get(params.id)).id));
+		await audit(locals.user!.id, 'pengguna.email-lagi', params.id);
+		return { ok: 'Email ke pengguna ini dikirim lagi.' };
+	},
 	hapus: async ({ params, request, locals }) => {
 		if (locals.user!.role !== 'owner') return fail(403, { message: 'Hanya pemilik yang bisa menghapus pengguna.' });
 		const u = await get(params.id), f = await request.formData();
