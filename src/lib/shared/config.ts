@@ -22,7 +22,8 @@ export const configSchema = z.object({
 		minAge: int(18, 60).default(18),
 		hostRequiresLinkedin: z.boolean().default(true),
 		namesMustMatch: z.boolean().default(true),
-		duoRequiresTrusted: z.boolean().default(true)
+		duoRequiresTrusted: z.boolean().default(true),
+		localLogin: z.boolean().default(true)
 	}).prefault({}),
 	invite: strict({
 		defaultGuests: int(1, 20).default(1),

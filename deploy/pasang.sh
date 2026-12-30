@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Pasang NGUBAR di Ubuntu 24.04. Jalankan dari folder proyek:
-#   sudo bash deploy/pasang.sh ngubar.id email-pemilik@contoh.id
+#   sudo bash deploy/pasang.sh 203.0.113.5 email-pemilik@contoh.id     belum punya domain
+#   sudo bash deploy/pasang.sh ngubar.id email-pemilik@contoh.id        sudah punya domain
 # Aman dijalankan ulang: berkas rahasia dan database yang sudah ada tidak ditimpa.
 set -euo pipefail
-DOMAIN=${1:?Isi domain, contoh: ngubar.id}
-OWNER=${2:?Isi email pemilik, sama dengan email akun Google atau LinkedIn-nya}
+ALAMAT=${1:?Isi alamat IP server atau domain, contoh: 203.0.113.5 atau ngubar.id}
+OWNER=${2:?Isi email pemilik, sama dengan email akun Google-nya}; OWNER=${OWNER,,}
 [ "$(id -u)" = 0 ] || { echo "Jalankan dengan sudo."; exit 1; }
-[[ $DOMAIN =~ ^[a-z0-9.-]+\.[a-z]{2,}$ && $OWNER =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] || { echo "Domain atau email tidak valid."; exit 1; }
+[[ $ALAMAT =~ ^([a-z0-9.-]+\.[a-z]{2,}|[0-9]{1,3}(\.[0-9]{1,3}){3})$ && $OWNER =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] || { echo "Alamat atau email tidak valid."; exit 1; }
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 export DEBIAN_FRONTEND=noninteractive
 
@@ -48,7 +49,7 @@ SQL
 NODE_ENV=production
 DATABASE_URL=postgres://ngubar:$PW@127.0.0.1:5432/ngubar
 APP_KEY=$(openssl rand -hex 32)
-ORIGIN=https://$DOMAIN
+ORIGIN=https://$ALAMAT
 OWNER_EMAIL=$OWNER
 DATA_DIR=/var/lib/ngubar
 HOST=127.0.0.1
@@ -62,6 +63,8 @@ LINKEDIN_CLIENT_SECRET=
 ENV
 	chown root:ngubar /etc/ngubar/env; chmod 640 /etc/ngubar/env
 	umask 022
+else
+	sed -i "s|^OWNER_EMAIL=.*|OWNER_EMAIL=$OWNER|" /etc/ngubar/env
 fi
 su postgres -c "psql -q -d ngubar -c 'create extension if not exists postgis' -c 'create extension if not exists pg_trgm'"
 
@@ -71,25 +74,23 @@ runuser -u ngubar -- bash -c 'cd /opt/ngubar && set -a && . /etc/ngubar/env && s
 
 echo "== Layanan"
 cp "$SRC"/deploy/ngubar.service "$SRC"/deploy/ngubar-cadangan.service "$SRC"/deploy/ngubar-cadangan.timer /etc/systemd/system/
-if ! grep -q "reverse_proxy 127.0.0.1:3000" /etc/caddy/Caddyfile 2>/dev/null; then
-	[ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.sebelum-ngubar"
-	# Halaman bawaan Caddy diganti. Kalau sudah ada situs lain di sana, NGUBAR ditambahkan di bawahnya.
-	if [ ! -f /etc/caddy/Caddyfile ] || grep -q '^:80 {' /etc/caddy/Caddyfile; then : >/etc/caddy/Caddyfile; else echo >>/etc/caddy/Caddyfile; fi
-	sed "s/DOMAIN/$DOMAIN/g" "$SRC/deploy/Caddyfile" >>/etc/caddy/Caddyfile
-	caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>&1 || { echo "Pengaturan Caddy tidak valid. Periksa /etc/caddy/Caddyfile; salinan lama ada di Caddyfile.sebelum-ngubar."; exit 1; }
-fi
 # Buka port SSH yang benar-benar dipakai, supaya tidak terkunci dari server sendiri.
 for P in $( (sshd -T 2>/dev/null | awk '$1=="port"{print $2}'; echo "${SSH_CONNECTION:-}" | awk '{print $4}') | grep -E '^[0-9]+$' | sort -u); do ufw allow "$P/tcp" >/dev/null; done
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null; ufw --force enable >/dev/null
 systemctl daemon-reload
 systemctl enable --now ngubar ngubar-cadangan.timer
-systemctl reload-or-restart caddy
+
+echo "== Alamat"
+bash "$SRC/deploy/alamat.sh" "$ALAMAT"
+
+echo "== Akun pemilik"
+runuser -u ngubar -- bash -c 'cd /opt/ngubar && set -a && . /etc/ngubar/env && set +a && node scripts/buat-akun.mjs "$1" --bila-belum' _ "$OWNER"
 cat <<SELESAI
 
 Selesai. Langkah berikutnya:
-1. Pastikan DNS $DOMAIN dan www.$DOMAIN mengarah ke server ini.
-2. Isi kredensial Google dan LinkedIn di /etc/ngubar/env, lalu: sudo systemctl restart ngubar
-     Alamat balik: https://$DOMAIN/auth/google/callback dan https://$DOMAIN/auth/linkedin/callback
-3. Masuk dengan $OWNER, lalu buka https://$DOMAIN/admin
-4. Simpan salinan APP_KEY dari /etc/ngubar/env di tempat aman di luar server.
+1. Masuk dengan email dan kata sandi di atas, lalu lengkapi data dirimu.
+2. Buka /admin. Sambungkan Google, LinkedIn, Mailketing, dan lainnya di menu Integrasi.
+3. Simpan salinan APP_KEY dari /etc/ngubar/env di tempat aman di luar server.
+Lupa kata sandi: sudo bash deploy/sandi.sh $OWNER
+Ganti alamat:    sudo bash deploy/alamat.sh ngubar.id
 SELESAI

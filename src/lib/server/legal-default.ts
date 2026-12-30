@@ -42,6 +42,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 ## Data yang kami simpan
 
 - Dari akun Google atau LinkedIn: nama, email, dan tautan foto. Kami tidak menerima kata sandi, jabatan, atau daftar koneksimu.
+- Kalau akunmu dibuatkan admin: kata sandimu disimpan dalam bentuk acak yang tidak bisa kami baca.
 - Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, foto profil, dan foto kafe yang kamu kirim.
 - Yang kamu pilih: area yang ingin dikabari. Hanya nama kecamatannya, bukan lokasimu.
 - Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, laporan, dan jawabanmu atas "sudah pulang aman?". Jawaban itu hanya dilihat admin.

@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { desc, eq } from 'drizzle-orm';
 import { audit } from '#lib/server/audit.ts';
 import { getConfig, getConfigVersion, saveConfig } from '#lib/server/config.ts';
+import { bolehMatikanLokal } from '#lib/server/local.ts';
 import { db, t } from '#lib/server/db/index.ts';
 import { r2Ready } from '#lib/server/storage.ts';
 import { configSchema, type Config } from '#lib/shared/config.ts';
@@ -23,6 +24,7 @@ function susun(f: FormData, cur: Config): unknown {
 	return out;
 }
 const beda = (a: Config, b: Config) => Object.entries(b).flatMap(([s, o]) => Object.entries(o).filter(([k, v]) => JSON.stringify((a as never as Record<string, Record<string, unknown>>)[s][k]) !== JSON.stringify(v)).map(([k]) => `${s}.${k}`));
+const TERKUNCI = 'Hubungkan dulu akunmu ke Google atau LinkedIn di halaman Akun. Kalau login lokal dimatikan sekarang, kamu tidak bisa masuk lagi.';
 export const actions: Actions = {
 	simpan: async ({ request, locals }) => {
 		const f = await request.formData(), { data: cur, version } = await getConfigVersion();
@@ -30,6 +32,7 @@ export const actions: Actions = {
 		const r = configSchema.safeParse(susun(f, cur));
 		if (!r.success) return fail(400, { message: r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(' · ') });
 		if (r.data.storage.driver === 'r2' && !(await r2Ready())) return fail(400, { message: 'Hubungkan dan uji R2 di halaman Integrasi dulu.' });
+		if (!r.data.account.localLogin && !(await bolehMatikanLokal(locals.user!.id))) return fail(400, { message: TERKUNCI });
 		const d = beda(cur, r.data);
 		if (!d.length) return { ok: 'Tidak ada yang berubah.' };
 		const id = await saveConfig(r.data, String(f.get('catatan') ?? '').trim().slice(0, 200) || d.join(', '), locals.user!.id);
@@ -39,6 +42,7 @@ export const actions: Actions = {
 	kembalikan: async ({ request, locals }) => {
 		const id = Number((await request.formData()).get('id')), [v] = Number.isInteger(id) ? await db.select().from(t.configVersions).where(eq(t.configVersions.id, id)) : [], r = configSchema.safeParse(v?.data);
 		if (!v || !r.success) return fail(400, { message: 'Versi itu tidak bisa dipakai lagi.' });
+		if (!r.data.account.localLogin && !(await bolehMatikanLokal(locals.user!.id))) return fail(400, { message: TERKUNCI });
 		// Donasi tidak ikut dikembalikan: menyalakannya butuh pernyataan izin tersendiri.
 		const n = await saveConfig({ ...r.data, donation: (await getConfig()).donation }, `Kembali ke versi ${id}`, locals.user!.id);
 		await audit(locals.user!.id, 'konfigurasi.kembalikan', `v${n}`, { dari: id });

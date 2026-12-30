@@ -6,22 +6,41 @@ SvelteKit 3 + TypeScript, PostgreSQL 16 + PostGIS, dan WebSocket, dalam satu pro
 
 ## Pasang di Ubuntu 24.04
 
+Belum punya domain, cukup pakai IP server:
+
 ```bash
-sudo bash deploy/pasang.sh ngubar.id email-pemilik@contoh.id
+sudo bash deploy/pasang.sh 203.0.113.5 email-pemilik@contoh.id
 ```
 
-Skrip ini memasang Node 22, PostgreSQL, PostGIS, dan Caddy, membuat database dan rahasia, mengimpor 5.666 kafe Jakarta, lalu menyalakan layanan, cadangan harian, dan firewall. Aman dijalankan ulang.
+Sudah punya domain yang mengarah ke server: ganti IP itu dengan domainnya.
+
+Skrip ini memasang Node 22, PostgreSQL, PostGIS, dan Caddy, membuat database dan rahasia, mengimpor 5.666 kafe Jakarta, lalu menyalakan layanan, HTTPS, cadangan harian, dan firewall. Di akhir tampil alamat situs serta kata sandi sementara pemilik. Aman dijalankan ulang.
 
 Setelah itu:
 
-1. Arahkan DNS domain dan `www` ke server.
-2. Isi kredensial login di `/etc/ngubar/env`, lalu `sudo systemctl restart ngubar`.
-3. Masuk dengan email pemilik, buka `/admin`, dan pindai kode dua langkah.
-4. Di **Admin > Konfigurasi**, isi nama pengendali data dan email kontak. Keduanya tampil di Kebijakan Privasi.
-5. Di **Admin > Integrasi**, isi Mailketing, Turnstile, dan (opsional) R2, lalu tekan tombol ujinya.
-6. Simpan salinan `APP_KEY` di luar server. Tanpa kunci ini, rahasia tersimpan dan cadangan tidak bisa dibuka.
+1. Masuk dengan email dan kata sandi tersebut, ganti kata sandinya, lalu lengkapi data diri.
+2. Buka `/admin` dan pindai kode dua langkah.
+3. Di **Admin > Konfigurasi**, isi nama pengendali data dan email kontak. Keduanya tampil di Kebijakan Privasi.
+4. Di **Admin > Integrasi**, isi Google, LinkedIn, Mailketing, Turnstile, dan (opsional) R2, lalu tekan tombol ujinya.
+5. Simpan salinan `APP_KEY` dari `/etc/ngubar/env` di luar server. Tanpa kunci ini, rahasia tersimpan dan cadangan tidak bisa dibuka.
 
 Versi baru: `sudo bash deploy/perbarui.sh`. Versi lama tetap jalan bila build gagal.
+
+### Alamat IP dan domain
+
+```bash
+sudo bash deploy/alamat.sh ngubar.id
+```
+
+Mengganti alamat kapan saja tanpa mengubah data. Dengan IP publik, situs dibuka lewat `https://203-0-113-5.sslip.io`, nama gratis yang menunjuk ke IP itu, supaya bisa memakai sertifikat HTTPS resmi. Bila gagal, atau IP-nya jaringan lokal, dipakai sertifikat buatan sendiri dan browser memberi peringatan. Setelah ganti alamat, pengguna masuk lagi dan alamat balik Google/LinkedIn didaftarkan ulang.
+
+### Login lokal
+
+Email dan kata sandi hanya untuk akun yang dibuatkan: pemilik dari server, penguji dari **Admin > Pengguna**. Tidak ada pendaftaran umum dengan kata sandi.
+
+- **Lupa kata sandi pemilik:** `sudo bash deploy/sandi.sh email@contoh.id`
+- **Mode uji coba** di halaman Ringkasan admin mematikan syarat LinkedIn dan nama cocok. Matikan sebelum dibuka untuk umum.
+- Setelah akun pemilik terhubung ke Google, login lokal bisa dimatikan di **Admin > Konfigurasi**.
 
 ### Kredensial
 
@@ -51,10 +70,10 @@ Login tiruan hanya berlaku bila `ORIGIN` adalah localhost.
 ```bash
 npm run check                    # tipe
 npm test                         # aturan inti
-npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test dan ngubar_test2 dikosongkan
+npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test, ngubar_test2, ngubar_test3 dikosongkan
 ```
 
-`npm run e2e` butuh database `ngubar_test` dan `ngubar_test2` (masing-masing dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
+`npm run e2e` butuh database `ngubar_test`, `ngubar_test2`, dan `ngubar_test3` (masing-masing dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
 
 ## Susunan
 

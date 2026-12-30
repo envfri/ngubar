@@ -37,6 +37,14 @@ export const users = pgTable('users', {
 	index('users_name_trgm').using('gin', sql`${t.fullName} gin_trgm_ops`)
 ]);
 
+/** Login lokal. Terpisah dari `users` supaya hash-nya tidak pernah ikut terbaca bersama data pengguna. */
+export const passwords = pgTable('passwords', {
+	userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+	hash: text('hash').notNull(),
+	mustChange: boolean('must_change').notNull().default(true),
+	updatedAt: now('updated_at')
+});
+
 export const identities = pgTable('identities', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

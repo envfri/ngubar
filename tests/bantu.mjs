@@ -14,7 +14,7 @@ const SLOT = Number(process.env.E2E_SLOT ?? 0), OIDC = 9199 + SLOT * 10, LUAR = 
 export const DB = (process.env.TEST_DATABASE_URL ?? 'postgres://ngubar:ngubar@localhost:5432/ngubar_test') + (SLOT ? SLOT + 1 : '');
 if (!/test/.test(new URL(DB).pathname)) throw new Error('Uji ini mengosongkan database. Nama database harus mengandung "test".');
 export const PORT = 3111 + SLOT * 10, ORIGIN = `http://localhost:${PORT}`, KEY = 'kunci-uji-'.repeat(5);
-export const ENV = { ...process.env, NODE_ENV: 'production', DATABASE_URL: DB, APP_KEY: KEY, ORIGIN, PORT: String(PORT), HOST: '127.0.0.1', OWNER_EMAIL: 'pemilik@contoh.test', DATA_DIR: mkdtempSync(join(tmpdir(), 'ngubar-')), OIDC_MOCK_BASE: `http://localhost:${OIDC}`, BODY_SIZE_LIMIT: '9M', MAILKETING_URL: `http://localhost:${LUAR}/mailketing`, R2_ENDPOINT: `http://localhost:${LUAR}/r2` };
+export const ENV = { ...process.env, NODE_ENV: 'production', DATABASE_URL: DB, APP_KEY: KEY, ORIGIN, PORT: String(PORT), HOST: '127.0.0.1', OWNER_EMAIL: 'pemilik@contoh.test', DATA_DIR: mkdtempSync(join(tmpdir(), 'ngubar-')), OIDC_MOCK_BASE: process.env.E2E_TANPA_OIDC ? '' : `http://localhost:${OIDC}`, BODY_SIZE_LIMIT: '9M', MAILKETING_URL: `http://localhost:${LUAR}/mailketing`, R2_ENDPOINT: `http://localhost:${LUAR}/r2` };
 const procs = [];
 /** Mailketing dan R2 tiruan. */
 export const surat = [], ember = new Map();
@@ -31,7 +31,7 @@ const tiruan = createServer(async (req, res) => {
 	const v = ember.get(req.url); if (!v) res.statusCode = 404; res.end(v);
 });
 export let log = '';
-const run = (cmd, args, env) => new Promise((ok, no) => { const p = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'] }); let o = ''; p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); p.on('exit', (c) => (c ? no(new Error(o)) : ok(o))); });
+export const run = (cmd, args, env) => new Promise((ok, no) => { const p = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'] }); let o = ''; p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); p.on('exit', (c) => (c ? no(new Error(o)) : ok(o))); });
 export async function mulai() {
 	await new Promise((r) => tiruan.listen(LUAR, r));
 	const s = postgres(DB, { max: 1, onnotice: () => {} });

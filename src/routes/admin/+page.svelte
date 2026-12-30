@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { lalu, hari } from '#lib/shared/time.ts';
 	let { data } = $props();
 	const r = $derived(data.r), GB = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.ceil(n / 1e3)} KB`), maks = $derived(Math.max(1, ...data.tren.map((x) => x.n)));
@@ -8,6 +9,8 @@
 </script>
 <svelte:head><title>Ringkasan · Admin</title></svelte:head>
 <h1>Ringkasan</h1>
+{#if data.coba === 'tawar'}<form method="POST" action="?/coba" class="kotak angkat tumpuk" {@attach enhance()}><h2>Mau uji coba dulu?</h2><p>LinkedIn belum terhubung, jadi belum ada yang bisa membuat ajakan. Mode uji coba mematikan syarat LinkedIn dan nama cocok untuk sementara.</p><div class="baris bungkus"><button class="btn utama" name="nyala" value="1">Nyalakan mode uji coba</button><a class="btn" href="/admin/pengguna">Buat akun penguji</a></div></form>
+{:else if data.coba === 'nyala'}<form method="POST" action="?/coba" class="kotak angkat baris bungkus antara" style="background:#fff3d6" {@attach enhance()}><p class="mulur"><b>Mode uji coba menyala.</b> Siapa pun bisa jadi host tanpa LinkedIn. Matikan sebelum dibuka untuk umum.</p><button class="btn" name="nyala" value="0">Matikan</button></form>{/if}
 {#each data.awas as a (a.t)}<p class="pesan awas">{a.t} <a href={a.h}>Atur</a></p>{/each}
 <div class="ang">{#each kartu as [l, n, k] (l)}<div class="kotak"><span class="kecil redup" style="font-weight:700">{l}</span><b>{n}</b><span class="mini redup">{k}</span></div>{/each}</div>
 <div class="kisi">

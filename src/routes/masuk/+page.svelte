@@ -1,5 +1,6 @@
 <script lang="ts">
-	let { data } = $props();
+	import { enhance } from '$app/forms';
+	let { data, form } = $props();
 	const q = $derived(data.next === '/' ? '' : `?next=${encodeURIComponent(data.next)}`);
 </script>
 <svelte:head>
@@ -31,13 +32,20 @@
 					<a class="btn besar" href="/auth/google{q}" data-sveltekit-reload><span class="lg bulat">G</span>Lanjut dengan Google</a>
 					<p class="mini tengah redup">Bisa lihat peta dan ikut ajakan ramai-ramai. Untuk jadi host, hubungkan LinkedIn setelah masuk.</p>
 				{/if}
-				{#if !data.linkedin && !data.google}<p class="pesan awas">Login belum diatur. Isi kredensial Google atau LinkedIn di berkas .env server.</p>{/if}
+				{#if data.lokal}<details open={(!data.linkedin && !data.google) || !!form?.salah}><summary>Masuk dengan email dan kata sandi</summary>
+					<form method="POST" action="?/lokal{q.replace('?', '&')}" class="tumpuk" style="padding-top:12px" {@attach enhance()}>
+						<label class="isian">Email<input name="email" type="email" autocomplete="username" required value={form?.email ?? ''} /></label>
+						<label class="isian">Kata sandi<input name="sandi" type="password" autocomplete="current-password" required /></label>
+						{#if form?.salah}<p class="pesan salah" role="alert">{form.salah}</p>{/if}<button class="btn utama besar">Masuk</button>
+						<p class="mini redup">Hanya untuk akun yang dibuatkan admin.</p></form></details>
+				{:else if !data.linkedin && !data.google}<p class="pesan awas">Login belum diatur. Pemilik situs bisa membuat akun dari server: lihat README, bagian Login lokal.</p>{/if}
 			</div>
 			<p class="mini tengah redup">Khusus {data.minAge} tahun ke atas. Sebelum daftar, baca <a href="/legal/aturan-main">Aturan Main</a>, <a href="/legal/tanggung-jawab">Tanggung Jawab</a>, dan <a href="/legal/privasi">Kebijakan Privasi</a>.{#if data.donasi} <a href="/donasi">Donasi</a>{/if}</p>
 		</div>
 	</section>
 </main>
 <style>
+	summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 	.m { min-height: 100dvh; display: flex; flex-direction: column; }
 	.atas { background: var(--kuning); border-bottom: var(--b); }
 	.dalam { width: 100%; max-width: 440px; margin: 0 auto; padding: 36px 24px 30px; }

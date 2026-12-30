@@ -17,7 +17,7 @@ export const init: ServerInit = async () => {
 
 /** Halaman yang boleh dibuka tanpa masuk. Selain ini, semua butuh akun yang lengkap. */
 const PUBLIC = [/^\/masuk$/, /^\/auth\//, /^\/legal\//, /^\/foto\/tempat-/, /^\/a\/[a-z0-9]+$/, /^\/a\/[a-z0-9]+\/kartu$/, /^\/donasi$/, /^\/keluar$/, /^\/sehat$/];
-const HALF = [/^\/daftar$/, /^\/persetujuan$/]; // sudah masuk, belum lengkap
+const HALF = [/^\/daftar$/, /^\/persetujuan$/, /^\/sandi$/]; // sudah masuk, belum lengkap
 
 // Menolak aturan baru tidak boleh menghalangi orang mengunduh atau menghapus datanya.
 const TANPA_SETUJU = /^\/akun(\/data)?$/;
@@ -41,6 +41,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (event.route.id && !PUBLIC.some((r) => r.test(path))) {
 		if (!u) return go(`/masuk?next=${encodeURIComponent(path + event.url.search)}`);
+		// Kata sandi sementara harus diganti dulu sebelum membuka apa pun.
+		if (s!.gantiSandi && path !== '/sandi') return go('/sandi');
 		if (!HALF.some((r) => r.test(path))) {
 			if (!u.onboardedAt) return go('/daftar');
 			if (!TANPA_SETUJU.test(path) && (await pendingConsents(u.id)).length) return go('/persetujuan');

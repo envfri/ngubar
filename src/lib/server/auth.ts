@@ -16,17 +16,17 @@ export async function createSession(userId: string, cookies: Cookies, userAgent:
 	cookies.set(COOKIE, tok, { path: '/', httpOnly: true, sameSite: 'lax', secure: env.secure, expires: expiresAt });
 }
 
-export async function readSession(tok: string | undefined): Promise<{ user: User; session: Session } | null> {
+export async function readSession(tok: string | undefined): Promise<{ user: User; session: Session; gantiSandi: boolean } | null> {
 	if (!tok || tok.length > 100) return null;
-	const [r] = await db.select({ user: t.users, session: t.sessions }).from(t.sessions)
-		.innerJoin(t.users, eq(t.users.id, t.sessions.userId))
+	const [r] = await db.select({ user: t.users, session: t.sessions, ganti: t.passwords.mustChange }).from(t.sessions)
+		.innerJoin(t.users, eq(t.users.id, t.sessions.userId)).leftJoin(t.passwords, eq(t.passwords.userId, t.users.id))
 		.where(and(eq(t.sessions.id, sha256(tok)), gt(t.sessions.expiresAt, new Date())));
 	if (!r || r.user.status === 'closed') return null;
 	if (Date.now() - r.user.lastSeenAt.getTime() > 10 * 6e4) {
 		await db.update(t.users).set({ lastSeenAt: new Date() }).where(eq(t.users.id, r.user.id));
 		await db.update(t.sessions).set({ expiresAt: new Date(Date.now() + DAYS * 864e5) }).where(eq(t.sessions.id, r.session.id));
 	}
-	return r;
+	return { user: r.user, session: r.session, gantiSandi: r.ganti === true };
 }
 
 export async function endSession(cookies: Cookies) {
