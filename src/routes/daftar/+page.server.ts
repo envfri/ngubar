@@ -12,8 +12,7 @@ import { allow } from '#lib/server/ratelimit.ts';
 import { saveImage } from '#lib/server/storage.ts';
 import { passTurnstile, turnstileKey } from '#lib/server/turnstile.ts';
 import { denied, deny, identitiesOf } from '#lib/server/users.ts';
-import { periksaPesan } from '#lib/shared/filter.ts';
-import { BIO_DITOLAK, normalNomor, rapikanBio } from '#lib/shared/rules.ts';
+import { cekBio, normalNomor, rapikanBio } from '#lib/shared/rules.ts';
 import { umur, wibDate } from '#lib/shared/time.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -51,7 +50,8 @@ export const actions: Actions = {
 		const nomor = normalNomor(v.nomor);
 		if (!nomor) errors.nomor = 'Isi nomor HP yang benar, contoh 0812 3456 7890.';
 		if (!['cewek', 'cowok'].includes(v.gender)) errors.gender = 'Pilih cewek atau cowok.';
-		if (periksaPesan(v.bio).length) errors.bio = BIO_DITOLAK;
+		const bio = cekBio(v.bio);
+		if (bio) errors.bio = bio;
 		const usia = umur(v.lahir);
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(v.lahir) || Number.isNaN(Date.parse(v.lahir)) || usia < 0 || usia > 110) errors.lahir = 'Isi tanggal lahirmu.';
 		let li: string | null = null;

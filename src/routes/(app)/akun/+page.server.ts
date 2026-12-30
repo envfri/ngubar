@@ -15,7 +15,7 @@ import { allow } from '#lib/server/ratelimit.ts';
 import { deleteFile, ImageError, saveImage } from '#lib/server/storage.ts';
 import { identitiesOf, publicUsers } from '#lib/server/users.ts';
 import { periksaPesan } from '#lib/shared/filter.ts';
-import { BIO_DITOLAK, rapikanBio } from '#lib/shared/rules.ts';
+import { cekBio, rapikanBio } from '#lib/shared/rules.ts';
 import type { Actions, PageServerLoad } from './$types';
 /** Berapa kali nama diganti sendiri dalam 30 hari. */
 const gantiNama = async (id: string) => (await db.select({ n: count() }).from(t.auditLog).where(and(eq(t.auditLog.actorId, id), eq(t.auditLog.action, 'akun.nama-diganti'), gt(t.auditLog.createdAt, new Date(Date.now() - 30 * 864e5)))))[0].n;
@@ -39,7 +39,10 @@ export const actions: Actions = {
 	},
 	profil: async ({ locals, request }) => {
 		const u = locals.user!, f = await request.formData(), bio = rapikanBio(String(f.get('bio') ?? '')), city = String(f.get('kota') ?? '').trim().slice(0, 60);
-		if (periksaPesan(`${bio} ${city}`).length) return fail(400, { profil: BIO_DITOLAK });
+		// Pengguna lama yang belum pernah mengisi tetap bisa menyimpan yang lain, tetapi yang sudah ada tidak bisa dikosongkan.
+		const salahBio = bio || u.bio ? cekBio(bio) : null;
+		if (salahBio) return fail(400, { profil: salahBio });
+		if (periksaPesan(city).length) return fail(400, { profil: 'Jangan tulis nomor HP, tautan, akun medsos, atau penawaran di area.' });
 		const nama = f.has('nama') ? namaSah(String(f.get('nama'))) : u.fullName;
 		if (!nama) return fail(400, { profil: 'Isi nama lengkap tanpa angka atau simbol.' });
 		if (nama !== u.fullName && u.linkedinCek === 'disetujui') return fail(400, { profil: 'Namamu sudah dicek bersama LinkedIn, jadi tidak bisa diganti. Hubungi admin kalau ada yang salah.' });

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { bacaLinkedin, urlLinkedin } from '#lib/shared/linkedin.ts';
-	import { MAKS_BIO } from '#lib/shared/rules.ts';
+	import { MAKS_BIO, MIN_BIO } from '#lib/shared/rules.ts';
 	import Turnstile from '#lib/ui/Turnstile.svelte';
 	let { data, form } = $props();
 	let sibuk = $state(false), linkedin = $state(untrack(() => form?.v?.linkedin ?? '')), bio = $state(untrack(() => form?.v?.bio ?? ''));
@@ -36,7 +36,7 @@
 			{#if e.gender}<span class="salah">{e.gender}</span>{/if}
 			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok, dan terlihat oleh calon peserta kalau kamu menjadi host. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
 		</fieldset>
-		<label class="isian penuh">Siapa kamu? (opsional)<textarea name="bio" rows="2" maxlength={MAKS_BIO} placeholder="Desainer produk. Suka kopi susu dan film." aria-invalid={!!e.bio} bind:value={bio}></textarea>{#if e.bio}<span class="salah">{e.bio}</span>{/if}<span class="bantu">Ceritakan singkat, misalnya pekerjaan dan hal yang kamu suka. Tampil di profil dan di ajakanmu. {MAKS_BIO - bio.length} karakter lagi.</span></label>
+		<label class="isian penuh">Siapa kamu?<textarea name="bio" rows="2" required minlength={MIN_BIO} maxlength={MAKS_BIO} placeholder="Desainer produk. Suka kopi susu dan film." aria-invalid={!!e.bio} bind:value={bio}></textarea>{#if e.bio}<span class="salah">{e.bio}</span>{/if}<span class="bantu">Ceritakan singkat, misalnya pekerjaan dan hal yang kamu suka. Tampil di profil dan di ajakanmu. {MAKS_BIO - bio.length} karakter lagi.</span></label>
 		{#if data.akun.some((a) => a.foto)}<label class="centang"><input type="checkbox" name="foto" checked />Pakai foto dari akunku sebagai foto profil</label>{/if}
 		<label class="centang"><input type="checkbox" name="setuju" required /><span>Aku berusia {data.minAge} tahun ke atas, setuju dengan <a href="/legal/aturan-main" target="_blank">Aturan Main</a> dan <a href="/legal/privasi" target="_blank">Kebijakan Privasi</a>, dan paham bahwa setiap pertemuan adalah <a href="/legal/tanggung-jawab" target="_blank">tanggung jawabku sendiri</a>.</span></label>
 		{#if e.setuju}<span class="salah">{e.setuju}</span>{/if}
