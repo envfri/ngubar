@@ -65,8 +65,8 @@ try {
 	const duo = await buat(raka);
 	await uji('ajakan berdua terbit dan tampil di peta', async () => { assert.match(duo, /^[a-z0-9]{8}$/); await sari.goto(ORIGIN); await sari.waitForSelector('.pin-peta', { timeout: 8000 }); await sari.waitForSelector('text=Lihat & gabung'); await foto(sari, 'peta'); });
 	await uji('gender host terlihat oleh calon peserta, gender orang lain tidak bocor', async () => {
-		assert.match(await sari.innerText('.lembar'), /Raka P\., 28 · Cowok/); await sari.goto(`${ORIGIN}/a/${duo}`); assert.match(await sari.innerText('main'), /Raka P\., 28 · Cowok/); await foto(sari, 'detail');
-		const t = await orang(); await t.goto(`${ORIGIN}/a/${duo}`); assert.ok(!/Cowok|cowok/.test(await t.innerText('main'))); assert.ok(!(await t.content()).includes('hostGender:"cowok"'));
+		await sari.locator('.lembar').getByRole('img', { name: 'Cowok' }).waitFor(); await sari.goto(`${ORIGIN}/a/${duo}`); await sari.locator('main').getByRole('img', { name: 'Cowok' }).first().waitFor(); await foto(sari, 'detail');
+		const t = await orang(); await t.goto(`${ORIGIN}/a/${duo}`); assert.equal(await t.locator('main').getByRole('img', { name: /cowok|gender/i }).count(), 0); assert.ok(!(await t.content()).includes('hostGender:"cowok"'));
 		assert.ok(!JSON.stringify(await (await api(raka, `/u/${await id('sari@contoh.test')}/__data.json`)).json()).includes('"cewek"'));
 	});
 	await uji('maksimal 2 ajakan aktif dan tidak boleh bentrok', async () => { assert.match(JSON.stringify(await buat(raka, { mulai: '14:30', selesai: '15:30' })), /jam itu/); await buat(raka, { mulai: '17:00', selesai: '18:00', guests: 3, audience: 'cewek' }); assert.match(JSON.stringify(await buat(raka, { mulai: '10:00', selesai: '11:00' })), /2 ajakan aktif/); });
