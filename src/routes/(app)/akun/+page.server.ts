@@ -41,6 +41,7 @@ export const actions: Actions = {
 		if (periksaPesan(`${bio} ${city}`).length) return fail(400, { profil: 'Jangan tulis nomor HP, tautan, akun medsos, atau penawaran di profil.' });
 		const nama = f.has('nama') ? namaSah(String(f.get('nama'))) : u.fullName;
 		if (!nama) return fail(400, { profil: 'Isi nama lengkap tanpa angka atau simbol.' });
+		if (nama !== u.fullName && u.linkedinCek === 'disetujui') return fail(400, { profil: 'Namamu sudah dicek bersama LinkedIn, jadi tidak bisa diganti. Hubungi admin kalau ada yang salah.' });
 		if (nama !== u.fullName && (await gantiNama(u.id)) >= (await getConfig()).account.nameChangesPerMonth) return fail(400, { profil: 'Jatah ganti nama bulan ini sudah habis. Hubungi admin kalau perlu.' });
 		const foto = f.get('foto');
 		let avatarKey = u.avatarKey;
@@ -52,8 +53,8 @@ export const actions: Actions = {
 		if (u.avatarKey && u.avatarKey !== avatarKey) await deleteFile(u.avatarKey).catch(() => {});
 		if (nama !== u.fullName) {
 			await audit(u.id, 'akun.nama-diganti', u.id, { dari: u.fullName, ke: nama });
-			// Persetujuan berlaku untuk nama lama, jadi nama baru dicek lagi. Selama itu tetap bisa beraktivitas.
-			if (u.linkedin && u.linkedinCek !== 'ditolak') { await antreLinkedin(u, u.linkedin, nama); return { ok: 'Profil tersimpan. LinkedIn-mu dicek ulang dengan nama baru.' }; }
+			// Masih menunggu dicek: antreannya memakai nama yang baru.
+			if (u.linkedin && u.linkedinCek !== 'ditolak') { await antreLinkedin(u, u.linkedin, nama); return { ok: 'Profil tersimpan. LinkedIn-mu akan dicek dengan nama baru.' }; }
 			await db.update(t.users).set({ fullName: nama }).where(eq(t.users.id, u.id));
 		}
 		return { ok: 'Profil tersimpan.' };

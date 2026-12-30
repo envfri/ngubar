@@ -3,12 +3,14 @@
 	import { enhance } from '$app/forms';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { urlLinkedin } from '#lib/shared/linkedin.ts';
 	import IsiLinkedin from '#lib/ui/IsiLinkedin.svelte';
 	import KabariAku from '#lib/ui/KabariAku.svelte';
 	import Lembar from '#lib/ui/Lembar.svelte';
 	import { lalu } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	let kabari = $state(false);
+	const terkunci = $derived(data.li.cek === 'disetujui');
 	let hapus = $state(false), pratinjau = $state<string | null>(null), hapusFoto = $state(false), push = $state<'cek' | 'aktif' | 'mati' | 'tolak' | 'ios' | 'tidak'>('cek'), pasang = $state<any>(null), pushSalah = $state('');
 	const JENIS: Record<string, string> = { warning: 'Peringatan', restrict: 'Dibatasi', suspend: 'Ditangguhkan', close: 'Ditutup' };
 	const GALAT: Record<string, string> = { dipakai: 'Akun itu sudah dipakai pengguna lain.', 'sudah-ada': 'Kamu sudah menghubungkan akun lain dari penyedia itu.', batal: 'Kamu membatalkan proses menghubungkan.', gagal: 'Akun belum berhasil dihubungkan. Coba lagi.', ditolak: 'Akun itu tidak bisa dipakai di sini.' };
@@ -54,12 +56,12 @@
 
 	<section class="kotak tumpuk" id="linkedin" style="scroll-margin-top:90px"><div class="baris antara"><h2>LinkedIn</h2>{#if data.li.cek}<span class={['tanda', { hijau: data.li.cek === 'disetujui', kuning: data.li.cek === 'tunggu', merah: data.li.cek === 'ditolak' }]}>{{ disetujui: 'Dicek', tunggu: 'Menunggu dicek', ditolak: 'Perlu diperbaiki' }[data.li.cek]}</span>{/if}</div>
 		{#if data.li.cek === 'ditolak'}<p class="pesan salah">{data.li.alasan}. Perbaiki datanya, lalu kirim ulang.</p><IsiLinkedin nilai={data.li.username} nama={data.akun.nama} tombol="Kirim ulang" />
-		{:else}{#if data.linkedin && !data.linkedin.isi}<p class="pesan awas">{data.linkedin.message}</p>{:else if data.li.cek === 'tunggu'}<p class="kecil">Kamu tetap bisa pakai aplikasi selama kami mengeceknya.</p>{/if}<IsiLinkedin nilai={data.li.username} />{/if}
+		{:else}{#if data.linkedin && !data.linkedin.isi}<p class="pesan awas">{data.linkedin.message}</p>{:else if data.li.cek === 'tunggu'}<p class="kecil">Kamu tetap bisa pakai aplikasi selama kami mengeceknya.</p>{/if}{#if terkunci}<p><a href={urlLinkedin(data.li.username)} target="_blank" rel="noopener noreferrer"><b>linkedin.com/in/{data.li.username}</b></a></p><p class="kecil">Nama dan LinkedIn-mu sudah dicek, jadi keduanya terkunci. Ada yang salah? Hubungi {#if data.kontak}<a href="mailto:{data.kontak}">{data.kontak}</a>{:else}admin{/if}.</p>{:else}<IsiLinkedin nilai={data.li.username} />{/if}{/if}
 		<p class="mini redup">Tautannya hanya terlihat oleh teman seajakanmu dan admin.</p></section>
 
 	<form class="kotak tumpuk" method="POST" action="?/profil" enctype="multipart/form-data" {@attach enhance(() => async ({ update }) => { await update({ reset: false }); pratinjau = null; hapusFoto = false; })}><h2>Profil</h2>
 		<div class="baris"><Avatar u={{ inisial: data.saya?.inisial ?? '', id: data.saya?.id, avatar: hapusFoto ? null : (pratinjau ?? data.saya?.avatar ?? null) }} s={64} /><label class="btn kecil">Ganti foto<input class="sr" type="file" name="foto" accept="image/*" onchange={(e) => { const f = e.currentTarget.files?.[0]; pratinjau = f ? URL.createObjectURL(f) : null; hapusFoto = false; }} /></label>{#if data.saya?.avatar && !hapusFoto}<button type="button" class="teks" onclick={() => { hapusFoto = true; pratinjau = null; }}>Hapus</button>{/if}<input type="hidden" name="hapus" value={hapusFoto ? '1' : ''} /></div>
-		<label class="isian">Nama lengkap<input name="nama" value={data.akun.nama} autocomplete="name" required maxlength="80" readonly={!data.sisaNama} /><span class="bantu">Orang lain hanya melihat “{data.saya?.nama}”. {data.sisaNama ? `Bisa diganti ${data.sisaNama} kali lagi bulan ini.` : 'Jatah ganti nama bulan ini habis.'}</span></label>
+		<label class="isian">Nama lengkap<input name="nama" value={data.akun.nama} autocomplete="name" required maxlength="80" readonly={terkunci || !data.sisaNama} /><span class="bantu">Orang lain hanya melihat “{data.saya?.nama}”. {terkunci ? 'Terkunci karena LinkedIn-mu sudah dicek.' : data.sisaNama ? `Bisa diganti ${data.sisaNama} kali lagi bulan ini.` : 'Jatah ganti nama bulan ini habis.'}</span></label>
 		<label class="isian">Bio<textarea name="bio" rows="2" maxlength="160" placeholder="Desainer produk. Suka kopi susu dan film.">{data.akun.bio}</textarea></label>
 		<label class="isian">Area<input name="kota" maxlength="60" value={data.akun.kota} placeholder="Jakarta Selatan" /></label>
 		{#if form?.profil}<p class="salah" role="alert">{form.profil}</p>{/if}<button class="btn utama">Simpan profil</button>

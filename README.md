@@ -43,7 +43,7 @@ Email dan kata sandi hanya untuk akun yang dibuatkan: pemilik dari server, pengu
 
 ### LinkedIn
 
-Pengguna mengisi username LinkedIn saat daftar dan langsung aktif. Admin mengeceknya di **Admin > Cek LinkedIn**: samakan nama dan foto, lalu setujui atau tolak. Yang ditolak tidak bisa membuat atau ikut ajakan sampai mengirim data yang diperbaiki. Setelah dua kali ditolak, kiriman berikutnya harus disetujui dulu. Kewajiban dan batasnya diatur di **Admin > Konfigurasi**.
+Pengguna mengisi username LinkedIn saat daftar dan langsung aktif. Admin mengeceknya di **Admin > Cek LinkedIn**: samakan nama dan foto, lalu setujui atau tolak. Yang ditolak tidak bisa membuat atau ikut ajakan sampai mengirim data yang diperbaiki. Setelah disetujui, nama dan username terkunci; untuk membukanya, tolak lagi dari tab Disetujui atau ubah namanya di halaman pengguna. Setelah dua kali ditolak, kiriman berikutnya harus disetujui dulu. Kewajiban dan batasnya diatur di **Admin > Konfigurasi**.
 
 ### Mesin pencari
 

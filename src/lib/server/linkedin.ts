@@ -34,6 +34,8 @@ export async function kirimLinkedin(u: User, isi: string, namaBaru?: string): Pr
 	const r = await periksaLinkedin(u, nama, isi);
 	if (!r.ok) return r;
 	if (r.linkedin === u.linkedin && u.linkedinCek !== 'ditolak') return { ok: true, linkedin: r.linkedin, message: 'Tidak ada yang berubah.' };
+	// Ikut terkunci bersama nama. Kalau username masih bisa diganti, statusnya kembali menunggu dan nama terbuka lagi.
+	if (u.linkedinCek === 'disetujui') return { ok: false, message: 'LinkedIn-mu sudah dicek dan terkunci. Hubungi admin kalau perlu diganti.' };
 	try { await antreLinkedin(u, r.linkedin, nama); }
 	catch (e) { if (((e as { cause?: { code?: string } }).cause ?? (e as { code?: string })).code === '23505') return { ok: false, message: 'Username ini baru saja dipakai akun lain.' }; throw e; }
 	await audit(u.id, u.linkedinCek === 'ditolak' ? 'linkedin.kirim-ulang' : 'linkedin.kirim', u.id);

@@ -1,4 +1,4 @@
-// Uji ujung ke ujung: username LinkedIn, pengecekan manual, kirim ulang, ganti nama, dan pembaruan naskah legal.
+// Uji ujung ke ujung: username LinkedIn, pengecekan manual, kirim ulang, kunci nama, dan pembaruan naskah legal.
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { aksi, akun, api, buat, daftar, foto, id, log, masuk, mulai, orang, ORIGIN, skor, sql, totp, tunggu, tutup, uji } from './bantu.mjs';
@@ -43,12 +43,20 @@ try {
 		await tolak('Eko Saputro'); assert.equal((await kirim(eko, { linkedin: 'eko-saputro-2', nama: 'Eko Saputro' })).status(), 200); const r = await buat(eko, { mulai: '17:00', selesai: '18:00' }); assert.match(JSON.stringify(r), /sedang dicek ulang/);
 		await bos.goto(ORIGIN + '/admin/linkedin'); await bos.locator('section.kotak', { hasText: 'Eko Saputro' }).locator('button:text-is("Setujui")').click(); await bos.waitForSelector('text=Eko Saputro disetujui'); assert.equal(typeof (await buat(eko, { mulai: '17:00', selesai: '18:00' })), 'string');
 	});
-	await uji('nama dan foto bisa diubah di profil; nama baru dicek lagi, dan ada batasnya', async () => {
-		await anes.goto(ORIGIN + '/akun'); await anes.setInputFiles('[name=foto]', { name: 'a.png', mimeType: 'image/png', buffer: await sharp({ create: { width: 300, height: 300, channels: 3, background: '#3a7' } }).png().toBuffer() }); await anes.fill('[name=nama]', 'Anes Yafri Pratama'); await foto(anes, 'li-akun', true); await anes.click('text=Simpan profil'); await anes.waitForSelector('text=dicek ulang dengan nama baru');
-		const b = await baris('anes@contoh.test'); assert.deepEqual([b.full_name, b.linkedin_cek, !!b.avatar_key], ['Anes Yafri Pratama', 'tunggu', true]); assert.equal(typeof (await buat(anes, { mulai: '10:00', selesai: '11:00' })), 'string');
-		const ganti = (nama) => aksi(anes, '/akun?/profil', { nama, bio: '', kota: '' }); assert.equal((await ganti('Anes 123')).status(), 400); assert.equal((await ganti('Anes Yafri')).status(), 200); assert.equal((await ganti('Anes Y')).status(), 200); assert.match(await (await ganti('Anes Lagi')).text(), /Jatah ganti nama/);
+	const png = () => sharp({ create: { width: 300, height: 300, channels: 3, background: '#3a7' } }).png().toBuffer(), ganti = (p, nama) => aksi(p, '/akun?/profil', { nama, bio: '', kota: '' });
+	await uji('sudah disetujui: nama dan username terkunci, foto tetap bisa diganti', async () => {
+		await anes.goto(ORIGIN + '/akun'); assert.equal(await anes.locator('[name=nama]').getAttribute('readonly'), ''); assert.equal(await anes.locator('#linkedin input').count(), 0); await anes.waitForSelector('text=jadi keduanya terkunci. Ada yang salah? Hubungi admin.'); await anes.setInputFiles('[name=foto]', { name: 'a.png', mimeType: 'image/png', buffer: await png() }); await foto(anes, 'li-akun', true); await anes.click('text=Simpan profil'); await anes.waitForSelector('text=Profil tersimpan.');
+		const g = await ganti(anes, 'Nama Lain'); assert.equal(g.status(), 400); assert.match(await g.text(), /sudah dicek bersama LinkedIn/); assert.equal((await kirim(anes, { linkedin: 'orang-lain' })).status(), 400); assert.equal((await kirim(anes, { linkedin: 'orang-lain', nama: 'Nama Lain' })).status(), 400);
+		const b = await baris('anes@contoh.test'); assert.deepEqual([b.full_name, b.linkedin, b.linkedin_cek, !!b.avatar_key], ['Anes Yafri', 'anesyafri', 'disetujui', true]);
 	});
-	await uji('persetujuan untuk data yang sudah berubah ditolak', async () => { const r = await aksi(bos, '/admin/linkedin?/putuskan', { id: await id('anes@contoh.test'), linkedin: 'anesyafri', nama: 'Anes Yafri Pratama', ok: '1' }); assert.equal(r.status(), 409); });
+	await uji('masih menunggu: nama bisa diganti, dan ada batasnya', async () => {
+		assert.equal((await ganti(dina, 'Dina 123')).status(), 400); for (const n of ['Dina Kartika Sari', 'Dina Kartika', 'Dina Kartini']) assert.equal((await ganti(dina, n)).status(), 200, n); assert.match(await (await ganti(dina, 'Dina Lagi')).text(), /Jatah ganti nama/); assert.equal((await baris('dina@contoh.test')).linkedin_nama, 'Dina Kartini');
+	});
+	await uji('persetujuan untuk data yang sudah berubah ditolak', async () => { const r = await aksi(bos, '/admin/linkedin?/putuskan', { id: await id('dina@contoh.test'), linkedin: 'dina-kartika', nama: 'Dina Kartika', ok: '1' }); assert.equal(r.status(), 409); });
+	await uji('admin bisa membuka kuncinya, dan membetulkan nama tanpa melepas tanda', async () => {
+		const uid = await id('anes@contoh.test'), data = (nama) => aksi(bos, `/admin/pengguna/${uid}?/data`, { nama, lahir: '1998-03-14', gender: 'cowok' }); assert.equal((await data('Anes Yafri Pratama')).status(), 200); assert.equal((await baris('anes@contoh.test')).linkedin_cek, 'disetujui');
+		assert.equal((await aksi(bos, '/admin/linkedin?/putuskan', { id: uid, linkedin: 'anesyafri', nama: 'Anes Yafri Pratama', ok: '0', alasan: 'Diminta ganti LinkedIn' })).status(), 200); assert.equal((await kirim(anes, { linkedin: 'anes-yafri', nama: 'Anes Yafri' })).status(), 200); assert.equal((await baris('anes@contoh.test')).linkedin_cek, 'tunggu');
+	});
 	await uji('akun yang ditutup: username LinkedIn-nya tidak bisa dipakai lagi', async () => { await eko.goto('about:blank'); await aksi(bos, `/admin/pengguna/${await id('eko@contoh.test')}?/sanksi`, { jenis: 'close', alasan: 'Uji penutupan' }); assert.equal((await kirim(dina, { linkedin: 'eko-saputro-2' })).status(), 400); });
 	await uji('akun lama tanpa gender diminta memilih, sekali saja', async () => {
 		await sql`update users set gender = null where email = 'dina@contoh.test'`; assert.match(JSON.stringify(await buat(dina, { mulai: '08:00', selesai: '09:00' })), /cewek atau cowok/); await dina.goto(ORIGIN); await dina.click('text=Pilih sekarang'); await dina.click('#gender button:text-is("Cewek")'); await dina.waitForSelector('text=Tersimpan.');

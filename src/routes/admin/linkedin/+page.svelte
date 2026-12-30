@@ -17,7 +17,7 @@
 	const ALASAN = ['Nama di LinkedIn berbeda dengan nama di sini', 'Profil LinkedIn tidak ditemukan', 'Foto di LinkedIn sepertinya bukan orang yang sama', 'Profil LinkedIn masih kosong'];
 </script>
 <svelte:head><title>Cek LinkedIn · Admin</title></svelte:head>
-<div><h1>Cek LinkedIn</h1><p class="redup">Buka profilnya, lalu samakan nama dan fotonya. Pengguna tetap bisa beraktivitas selama menunggu.</p></div>
+<div><h1>Cek LinkedIn</h1><p class="redup">Buka profilnya, lalu samakan nama dan fotonya. Pengguna tetap bisa beraktivitas selama menunggu. Setelah disetujui, nama dan LinkedIn-nya terkunci.</p></div>
 <div class="baris bungkus">{#each [['tunggu', 'Menunggu'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak']] as [k, l] (k)}<a class="chip" href="?s={k}" aria-current={data.s === k ? 'page' : undefined}>{k === 'tunggu' && data.antrean.linkedin ? `${l} (${data.antrean.linkedin})` : l}</a>{/each}</div>
 {#if form?.ok}<p class="pesan oke" role="status">{form.ok}</p>{/if}{#if form?.message}<p class="pesan salah" role="alert">{form.message}</p>{/if}
 <div class={{ dampingan: data.s === 'tunggu' && data.rows.length > 0 }}><div class={data.s === 'tunggu' && data.rows.length ? 'antre' : 'kisi'}>{#each data.rows as r (r.id)}<section class={['kotak tumpuk', { dilihat: terbuka === r.id }]}>
