@@ -39,7 +39,7 @@
 	const berdua = $derived(guests === 1);
 </script>
 <svelte:head><title>Buat ajakan · {data.situs.nama}</title></svelte:head>
-<main class="halaman">
+<main class="halaman wadah">
 	<div class="kepala"><a class="ikon" href="/" aria-label="Batal, kembali ke peta"><Icon n="tutup" /></a><h1>Buat ajakan</h1></div>
 	{#if data.halangan}<p class="pesan salah">{data.halangan}</p>
 	{:else if data.linkedin}
@@ -47,8 +47,9 @@
 			{#if data.linkedin.isi}<IsiLinkedin nama={data.namaLengkap} tombol="Simpan dan lanjut" />{/if}<a class="teks" href="/">Lihat ajakan orang lain dulu</a></section>
 	{:else}
 		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun#linkedin">Isi LinkedIn</a>{/if}</p>{/if}
-		<form method="POST" class="tumpuk" style="gap:18px" {@attach enhance(() => { sibuk = true; return async ({ update }) => { await update({ reset: false }); sibuk = false; }; })}>
+		<form method="POST" class="isi" {@attach enhance(() => { sibuk = true; return async ({ update }) => { await update({ reset: false }); sibuk = false; }; })}>
 			<input type="hidden" name="kafe" value={kafe?.id ?? ''} /><input type="hidden" name="kategori" value={kategori} /><input type="hidden" name="guests" value={guests} />
+			<div class="kol">
 			{#if data.kategori.length > 1}<div class="baris bungkus">{#each data.kategori as k (k.id)}{#if k.status === 'active'}<button type="button" class="chip" aria-pressed={kategori === k.id} onclick={() => (kategori = k.id)}>{k.name}</button>{:else}<span class="chip segera">{k.name.replace('Ngumpul Bareng ', '')} · segera</span>{/if}{/each}</div>{/if}
 			<div class="isian"><span>Di mana?</span>
 				<button type="button" class="kafe" onclick={bukaCari}><span class="p"><Icon n="pin" /></span><span class="mulur">{#if kafe}<b>{kafe.name}</b><br /><span class="mini redup">{[kafe.area, kafe.city].filter(Boolean).join(', ')}</span>{:else}<b>Pilih kafe</b><br /><span class="mini redup">Cari nama kafe atau area</span>{/if}</span><u>{kafe ? 'Ganti' : 'Cari'}</u></button>
@@ -59,6 +60,7 @@
 				{#if e.time}<span class="salah">{e.time}</span>{:else}<span class="mini redup" style="font-weight:600">Antara {data.batas.earliest.replace(':', '.')} dan {data.batas.latest.replace(':', '.')} WIB, paling lama {data.batas.maxHours} jam.</span>{/if}
 			</div>
 			<fieldset class="isian"><legend>Terbuka untuk</legend><div class="tiga">{#each Object.entries(AUDIENCE) as [k, l] (k)}<label class="pil"><input type="radio" name="audience" value={k} bind:group={audience} />{l.replace('Khusus c', 'C')}</label>{/each}</div>{#if e.audience}<span class="salah">{e.audience}</span>{/if}<span class="bantu">Yang mau gabung melihat nama depan, umur, dan gendermu <Gender g={data.gender} s={18} /></span></fieldset>
+			</div><div class="kol">
 			<div class="kotak baris antara" style="padding:12px 14px"><div class="mulur"><b>Berapa orang yang boleh gabung?</b><br /><span class="mini redup" style="font-weight:600">{berdua ? 'Berdua saja.' : `Total ${guests + 1} orang dengan kamu.`}</span></div>
 				<div class="baris" style="gap:4px"><button type="button" class="ikon tm" aria-label="Kurangi" disabled={guests <= 1} onclick={() => guests--}>−</button><output class="n">{guests}</output><button type="button" class="ikon tm k" aria-label="Tambah" disabled={guests >= data.batas.maxGuests} onclick={() => guests++}>+</button></div></div>
 			{#if e.guests}<span class="salah">{e.guests}</span>{/if}
@@ -69,6 +71,7 @@
 			<Turnstile sitekey={data.sitekey} />
 			<button class="btn utama" disabled={sibuk || !kafe}>{sibuk ? 'Menerbitkan…' : 'Terbitkan ajakan'}</button>
 			<p class="mini redup" style="text-align:center">Setelah terbit, tempat dan jam tidak bisa diubah.</p>
+			</div>
 		</form>
 	{/if}
 </main>
@@ -94,6 +97,8 @@
 	{/if}
 </Lembar>
 <style>
+	.isi, .kol { display: flex; flex-direction: column; gap: 18px; }
+	@media (min-width: 900px) { .wadah { max-width: 1080px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; } .kol { padding: 24px; background: #fbfcf8; border: var(--b); border-radius: 22px; } }
 	fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-bottom: 6px; }
 	.kafe { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left; background: var(--putih); border: var(--b); border-radius: var(--r); font-size: 15px; font-weight: 600; line-height: 1.35; } .kafe u { font-weight: 800; font-size: 13.5px; } .p { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--kuning); border: var(--b); display: grid; place-items: center; }
 	.g3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .tgl { grid-column: span 2; } @media (min-width: 560px) { .g3 { grid-template-columns: 1.4fr 1fr 1fr; } .tgl { grid-column: auto; } }
@@ -103,4 +108,5 @@
 	.hasil { display: flex; flex-direction: column; max-height: 46dvh; overflow-y: auto; margin: 0 -6px; } .hasil button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 6px; min-height: 56px; background: none; border: 0; border-bottom: 1.5px solid var(--garis); line-height: 1.35; } .hasil button:hover { background: var(--putih); }
 	.hasil img { border-radius: 10px; object-fit: cover; flex: none; }
 	.mini-peta { position: relative; height: 220px; border: var(--b); border-radius: var(--r); overflow: hidden; }
+	.g3 input { min-width: 0; } @media (max-width: 359px) { .g3 input { padding-inline: 8px; font-size: 14.5px; } } @media (min-width: 900px) { .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tgl { grid-column: span 2; } }
 </style>

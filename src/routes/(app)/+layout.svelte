@@ -8,6 +8,7 @@
 	import { onLive, startLive } from '#lib/ui/live.svelte.ts';
 	let { data, children } = $props();
 	const path = $derived(page.url.pathname);
+	const chatPanel = $derived(page.route.id === '/(app)/chat');
 	const chatRoom = $derived(page.route.id === '/(app)/a/[code]/chat');
 	const nav: { href: string; n: IconName; l: string }[] = [
 		{ href: '/', n: 'peta', l: 'Peta' }, { href: '/ajakanku', n: 'kalender', l: 'Ajakanku' }, { href: '/chat', n: 'chat', l: 'Chat' }
@@ -33,7 +34,7 @@
 </script>
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-<div class={['app', { ruang: chatRoom, tamu: !data.saya }]}>
+<div class={['app', { ruang: chatRoom, panel: chatPanel, tamu: !data.saya }]}>
 	<header class="atas">
 		<a class="merek" href="/"><Merek />{data.situs.nama}</a>
 		{#if data.saya}
@@ -68,6 +69,7 @@
 <style>
 	.app { min-height: 100dvh; display: flex; flex-direction: column; }
 	.isi { flex: 1; display: flex; flex-direction: column; position: relative; padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom)); }
+	.app.ruang { height: 100dvh; overflow: hidden; } .ruang > .isi { min-height: 0; }
 	.ruang .isi, .tamu .isi { padding-bottom: 0; --nav: 0px; }
 	.atas { display: none; }
 	.tamu .atas { display: flex; }
@@ -88,5 +90,5 @@
 	.tempat-toast { position: fixed; z-index: 60; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
 	.toast { pointer-events: auto; width: 100%; max-width: 420px; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--tinta); color: #fff; border: 2px solid var(--kuning); border-radius: 16px; font-size: 14px; }
 	.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	@media (min-width: 900px) { .atas { display: flex; } .bawah { display: none; } .isi { padding-bottom: 0; } .tempat-toast { justify-content: flex-end; top: 88px; right: 24px; } }
+	@media (min-width: 900px) { .atas { display: flex; } .bawah { display: none; } .isi { padding-bottom: 0; } .app.panel { height: 100dvh; overflow: hidden; } .panel > .isi { min-height: 0; overflow-y: auto; } .tempat-toast { justify-content: flex-end; top: 88px; right: 24px; } }
 </style>

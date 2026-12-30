@@ -101,6 +101,14 @@ try {
 		const [d] = await Promise.all([gita.waitForEvent('download'), gita.locator('section[aria-label="Bagikan ke sosmed"] button').first().click()]); assert.equal((await sharp(await d.path()).metadata()).height, 1920);
 		await fajar.goto(ORIGIN + '/u/' + (await id('fajar@contoh.test')) + '/paspor'); await fajar.locator('section[aria-label="Bagikan ke sosmed"] button').first().click(); await tunggu(() => fajar.evaluate(() => window.kiriman?.h === 1920)); await foto(fajar, 'sosmed-paspor', true);
 	});
+	await uji('chat di desktop: daftar di kiri, pindah ruang tidak mencampur pesan', async () => {
+		const satu = await buat(raka, { mulai: '15:00', selesai: '16:00', guests: 2 }), dua = await buat(sari, { mulai: '18:30', selesai: '19:30', guests: 2, q: 'anomali' }); await aksi(gita, `/a/${satu}?/gabung`, {}); await aksi(gita, `/a/${dua}?/gabung`, {});
+		const isi = (p, k, body) => api(p, `/api/ajakan/${k}/pesan`, { method: 'POST', data: { body } }); await isi(raka, satu, 'Ini ruang pertama'); await isi(sari, dua, 'Ini ruang kedua');
+		await gita.setViewportSize({ width: 1366, height: 768 }); await gita.goto(ORIGIN + '/chat'); await gita.waitForSelector('text=Pilih chat di sebelah kiri'); await foto(gita, 'chat-panel');
+		await gita.click(`a[href="/a/${satu}/chat"]`); await gita.waitForSelector('[role=log] >> text=Ini ruang pertama'); await gita.click(`a[href="/a/${dua}/chat"]`); await gita.waitForSelector('[role=log] >> text=Ini ruang kedua'); assert.equal(await gita.locator('[role=log] >> text=Ini ruang pertama').count(), 0);
+		await isi(sari, dua, 'Pesan susulan'); await gita.waitForSelector('[role=log] >> text=Pesan susulan'); await gita.fill('[aria-label="Tulis pesan"]', 'Siap!'); await gita.keyboard.press('Enter'); await gita.waitForSelector('[role=log] >> text=Siap!'); assert.equal((await sql`select i.code from messages m join invitations i on i.id = m.invitation_id where m.body = 'Siap!'`)[0].code, dua);
+		await gita.setViewportSize({ width: 390, height: 844 }); assert.equal(await gita.locator('aside').isVisible(), false); await gita.click('[aria-label="Kembali ke daftar chat"]'); await gita.waitForURL(ORIGIN + '/chat');
+	});
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([raka, sari, bos, citra, eka, fajar, gita].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
 await tutup();

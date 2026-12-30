@@ -1,15 +1,14 @@
 <script lang="ts">
+	import DaftarChat from '#lib/ui/DaftarChat.svelte';
 	import Kosong from '#lib/ui/Kosong.svelte';
-	import { onMount } from 'svelte';
-	import { refreshAll } from '$app/navigation';
-	import { onLive } from '#lib/ui/live.svelte.ts';
-	import { hariRelatif, jam, lalu } from '#lib/shared/time.ts';
 	let { data } = $props();
-	onMount(() => onLive((e) => { if (e.type === 'pesan') refreshAll(); }));
 </script>
 <svelte:head><title>Chat · {data.situs.nama}</title></svelte:head>
-<main class="halaman"><h1>Chat</h1>
-	{#each data.ruang as r (r.code)}<a class="kotak baris" style="text-decoration:none" href="/a/{r.code}/chat"><span class="mulur"><b>{r.kafe}</b><br /><span class="kecil redup satu">{r.isi}</span><span class="mini redup">{hariRelatif(r.startsAt)} {jam(r.startsAt)}</span></span><span style="text-align:right"><span class="mini redup">{lalu(r.at)}</span><br />{#if r.unread}<span class="tanda kuning">{r.unread}</span>{/if}</span></a>
-	{:else}<Kosong gambar="chat"><p>Chat muncul di sini setelah kamu gabung atau ada yang gabung ajakanmu.</p><a class="btn utama" href="/">Lihat peta</a></Kosong>{/each}
-</main>
-<style>.satu { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .mulur { min-width: 0; }</style>
+{#if data.ruang.length}
+	<div class="dua-panel"><main class="daftar"><h1>Chat</h1><DaftarChat ruang={data.ruang} /></main>
+		<div class="hanya-desktop pilih"><img src="/ilustrasi/chat.svg" alt="" width="240" height="170" /><p>Pilih chat di sebelah kiri.</p></div></div>
+{:else}<main class="halaman"><h1>Chat</h1><Kosong gambar="chat"><p>Chat muncul di sini setelah kamu gabung atau ada yang gabung ajakanmu.</p><a class="btn utama" href="/">Lihat peta</a></Kosong></main>{/if}
+<style>
+	.daftar { padding: 18px 16px 32px; display: flex; flex-direction: column; gap: 16px; } .pilih { flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--redup); font-weight: 600; }
+	@media (min-width: 900px) { .daftar { width: 380px; flex: none; overflow-y: auto; border-right: var(--b); gap: 10px; } .pilih { display: flex; } }
+</style>

@@ -68,7 +68,17 @@ input[type='checkbox'], input[type='radio'] { width: 22px; height: 22px; margin:
 .putus { border: 2px dashed #8a968e; border-radius: var(--r); padding: 12px 14px; }
 
 .halaman { width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 16px 32px; display: flex; flex-direction: column; gap: 16px; }
-.halaman.lebar { max-width: 1040px; }
+.halaman.lebar { max-width: 1160px; } .halaman.baca { max-width: 760px; }
+.hanya-desktop { display: none; } .belah, .dua-kolom { display: flex; flex-direction: column; gap: 16px; }
+.dua-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+@media (min-width: 900px) {
+	.halaman { padding: 28px 24px 48px; gap: 18px; }
+	.dua-panel { flex-direction: row; } .dua-panel > aside { width: 380px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 18px 16px; overflow-y: auto; border-right: var(--b); }
+	/* Dua kolom: isi utama di kiri, pendamping di kanan. */
+	.belah { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+	/* Kartu berbeda tinggi disusun rapat dalam dua kolom. */
+	.dua-kolom { display: block; columns: 2; column-gap: 20px; } .dua-kolom > * { break-inside: avoid; margin-bottom: 20px; }
+}
 .kepala { display: flex; align-items: center; gap: 12px; }
 .dokumen { display: flex; flex-direction: column; gap: 12px; line-height: 1.6; }
 .dokumen h2 { margin-top: 10px; }

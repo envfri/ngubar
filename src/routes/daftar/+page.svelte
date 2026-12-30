@@ -10,7 +10,7 @@
 	const v = $derived(form?.v);
 </script>
 <svelte:head><title>Lengkapi data · {data.site}</title></svelte:head>
-<main class="halaman">
+<main class="halaman wadah">
 	<form method="POST" action="/keluar"><button class="teks">Keluar</button></form>
 	<div class="tumpuk rapat"><h1>Lengkapi data dirimu</h1><p class="redup">Sekali saja. Yang tampil ke orang lain hanya nama depan, inisial, dan usia.</p></div>
 	{#if data.galat}<p class="pesan awas" role="alert">Akun itu belum bisa dihubungkan. Mungkin sudah dipakai, atau prosesnya dibatalkan.</p>{/if}
@@ -18,7 +18,7 @@
 
 	{#if data.google && !data.akun.length}<a class="btn" href="/auth/google?next={encodeURIComponent(data.next)}" data-sveltekit-reload>Hubungkan Google</a>{/if}
 
-	<form method="POST" class="tumpuk" {@attach enhance(() => { sibuk = true; return async ({ update }) => { await update({ reset: false }); sibuk = false; }; })}>
+	<form method="POST" class="tumpuk isi" {@attach enhance(() => { sibuk = true; return async ({ update }) => { await update({ reset: false }); sibuk = false; }; })}>
 		<label class="isian">Nama lengkap<input name="nama" value={v?.nama ?? data.nama} autocomplete="name" required maxlength="80" aria-invalid={!!e.nama} />{#if e.nama}<span class="salah">{e.nama}</span>{/if}<span class="bantu">Samakan dengan nama di LinkedIn.</span></label>
 		{#if data.email}
 			<label class="isian">Email<input type="email" value={data.email} readonly /><span class="bantu">Dari akunmu. Tidak ditampilkan ke siapa pun.</span></label>
@@ -44,6 +44,7 @@
 	</form>
 </main>
 <style>
+	@media (min-width: 900px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; padding: 28px; background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)) { grid-column: 1 / -1; } }
 	fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-bottom: 6px; }
 	.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.pil { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 6px; text-align: center; line-height: 1.2; background: var(--putih); border: var(--b); border-radius: var(--r); font-size: 14px; font-weight: 800; cursor: pointer; }

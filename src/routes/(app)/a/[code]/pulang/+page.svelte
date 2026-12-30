@@ -7,7 +7,7 @@
 	let lapor = $state<{ id: string; nama: string } | null>(null), buka = $state(false);
 </script>
 <svelte:head><title>Sudah pulang aman?</title></svelte:head>
-<main class="halaman">
+<main class="halaman wadah">
 	{#if data.safe === 'help'}
 		<h1>Kami sudah memberi tahu admin</h1>
 		<p>Kalau kamu dalam bahaya sekarang, jangan menunggu kami. Hubungi:</p>
@@ -23,11 +23,12 @@
 	{:else if !data.mulai}<h1>Ajakannya belum mulai</h1><a class="btn utama" href="/a/{data.code}">Lihat ajakan</a>
 	{:else}
 		<h1>Sudah pulang aman?</h1><p>Dari ngopi di {data.kafe}. Peserta lain tidak melihat jawabanmu.</p>
-		<form method="POST" action="?/jawab" class="tumpuk" {@attach enhance()}><button class="btn hijau besar" name="aman" value="1"><Icon n="centang" s={24} w={3} />Aman</button><button class="btn bahaya besar" name="aman" value="0"><Icon n="awas" s={24} />Ada yang tidak beres</button></form>
+		<form method="POST" action="?/jawab" class="tumpuk pilih" {@attach enhance()}><button class="btn hijau besar" name="aman" value="1"><Icon n="centang" s={24} w={3} />Aman</button><button class="btn bahaya besar" name="aman" value="0"><Icon n="awas" s={24} />Ada yang tidak beres</button></form>
 		<p class="mini redup">Kalau kamu tidak jadi datang, pilih Aman. {data.kontak ? `Kontak kami: ${data.kontak}.` : ''} NGUBAR bukan layanan darurat. Dalam bahaya, hubungi <a href="tel:112">112</a>.</p>
 	{/if}
 </main>
 {#if lapor}<Lapor bind:buka orang={lapor} kode={data.code} />{/if}
 <style>
+	@media (min-width: 900px) { .wadah { max-width: 720px; } .pilih { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	.besar { min-height: 72px; font-size: 19px; } .darurat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .darurat a { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; text-align: center; text-decoration: none; font-size: 12.5px; font-weight: 700; line-height: 1.3; background: var(--merah); color: #fff; border: var(--b); border-radius: 16px; } .darurat b { font-size: 26px; line-height: 1.1; }
 </style>

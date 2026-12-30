@@ -36,13 +36,14 @@
 	async function matikan() { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await fetch('/api/push', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: s.endpoint }) }); await s.unsubscribe(); } push = 'mati'; }
 </script>
 <svelte:head><title>Akun · {data.situs.nama}</title></svelte:head>
-<main class="halaman">
+<main class="halaman lebar">
 	<div class="baris antara"><h1>Akun</h1><a class="btn kecil" href="/notifikasi"><Icon n="lonceng" s={16} />{data.lencana.notif ? `Notifikasi (${data.lencana.notif})` : 'Notifikasi'}</a></div>
 	{#if form?.ok}<p class="pesan oke" role="status">{form.ok}</p>{/if}
 	{#if data.tertaut}<p class="pesan oke" role="status">Akun berhasil dihubungkan.</p>{/if}
 	{#if data.galat}<p class="pesan awas" role="alert">{GALAT[data.galat] ?? GALAT.gagal}</p>{/if}
 	{#each data.sanksi as s (s.id)}<div class="pesan salah"><b>{JENIS[s.kind]}</b> · {lalu(s.at)}<br />{s.reason}{#if data.kontak}<br /><a href="mailto:{data.kontak}">Minta ditinjau ulang</a>{/if}</div>{/each}
 
+	<div class="dua-kolom">
 	{#if data.saya}<a class="kotak baris" href="/u/{data.saya.id}" style="text-decoration:none"><Avatar u={data.saya} s={52} /><span class="mulur"><b>{data.saya.nama}, {data.saya.umur}</b><br /><span class="kecil redup">Lihat profil dan riwayatmu</span></span></a><a class="kotak baris" href="/u/{data.saya.id}/paspor" style="text-decoration:none"><span class="cap"><Icon n="cangkir" s={26} /></span><span class="mulur"><b>Paspor kafe</b><br /><span class="kecil redup">Kumpulkan stempel dari tiap kafe</span></span></a>{/if}
 
 	<section class="kotak tumpuk"><h2>Akun terhubung</h2>
@@ -80,6 +81,7 @@
 		<form method="POST" action="/keluar"><button class="btn penuh">Keluar</button></form>
 		<form method="POST" action="?/keluarSemua" {@attach enhance()}><button class="teks">Keluar dari semua perangkat</button></form>
 		<button class="teks" style="color:var(--merah);align-self:flex-start" onclick={() => (hapus = true)}>Hapus akun</button></section>
+	</div>
 	<nav class="baris bungkus mini" aria-label="Dokumen" style="gap:6px 16px"><a href="/legal/aturan-main">Aturan Main</a><a href="/legal/privasi">Privasi</a><a href="/legal/tanggung-jawab">Tanggung Jawab</a><a href="/legal/tips-aman">Tips Aman</a>{#if data.situs.donasi}<a href="/donasi">Donasi</a>{/if}{#if data.saya?.admin}<a href="/admin" data-sveltekit-reload>Admin</a>{/if}</nav>
 </main>
 {#if data.kabari}<KabariAku bind:buka={kabari} />{/if}

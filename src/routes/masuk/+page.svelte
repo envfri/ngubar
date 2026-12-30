@@ -61,6 +61,6 @@
 	.tengah { text-align: center; }
 	@media (min-width: 900px) {
 		.m { flex-direction: row; } .atas { flex: 1.1; border-bottom: 0; border-right: var(--b); display: flex; align-items: center; } .bawah { display: flex; align-items: center; }
-		.atas .dalam { max-width: 620px; } .logo { font-size: clamp(90px, 10vw, 150px); letter-spacing: -0.045em; } h1 { font-size: 30px; }
+		.atas .dalam { max-width: 660px; } .logo { white-space: nowrap; font-size: clamp(84px, 8vw, 146px); letter-spacing: -0.045em; } h1 { font-size: 30px; }
 	}
 </style>
