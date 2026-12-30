@@ -51,10 +51,10 @@ Login tiruan hanya berlaku bila `ORIGIN` adalah localhost.
 ```bash
 npm run check                    # tipe
 npm test                         # aturan inti
-npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test dikosongkan
+npm run build && npm run e2e     # alur lengkap di browser, database ngubar_test dan ngubar_test2 dikosongkan
 ```
 
-`npm run e2e` butuh database `ngubar_test` (dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
+`npm run e2e` butuh database `ngubar_test` dan `ngubar_test2` (masing-masing dengan ekstensi `postgis` dan `pg_trgm`) dan Chromium dari `npx playwright install chromium`.
 
 ## Susunan
 

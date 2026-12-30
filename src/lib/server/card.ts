@@ -2,6 +2,8 @@ import { Resvg } from '@resvg/resvg-js';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { AUDIENCE } from '../shared/rules.ts';
+import { stempel } from '../shared/stempel.ts';
+import { baris, lebar } from '../shared/teks.ts';
 import { hariLengkap, rentang } from '../shared/time.ts';
 import type { Kartu } from './invitations.ts';
 import { env } from './env.ts';
@@ -10,21 +12,6 @@ const DIR = [resolve('assets/fonts'), resolve(import.meta.dirname, '../../../ass
 const fontFiles = ['500', '700', '800'].map((w) => join(DIR, `PlusJakartaSans-${w}.ttf`));
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-// Lebar huruf rata-rata Plus Jakarta Sans tebal, cukup untuk memecah baris.
-const lebar = (s: string, size: number) => [...s].reduce((n, c) => n + (/[ilIj.,'!|:;]/.test(c) ? 0.3 : /[mwMW]/.test(c) ? 0.88 : /[A-Z]/.test(c) ? 0.7 : c === ' ' ? 0.26 : 0.58), 0) * size;
-function baris(s: string, size: number, max: number, lines: number): string[] {
-	const out: string[] = [];
-	let cur = '';
-	for (const w of s.split(/\s+/)) {
-		if (lebar(cur ? `${cur} ${w}` : w, size) <= max) { cur = cur ? `${cur} ${w}` : w; continue; }
-		if (cur) out.push(cur);
-		cur = w;
-		while (lebar(cur, size) > max) { let n = cur.length - 1; while (n > 1 && lebar(cur.slice(0, n), size) > max) n--; out.push(cur.slice(0, n)); cur = cur.slice(n); }
-	}
-	if (cur) out.push(cur);
-	if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\W*\w*$/, '') + '…'; }
-	return out;
-}
 const T = (x: number, y: number, size: number, w: number, s: string, fill = '#13231C', extra = '') =>
 	`<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${fill}" ${extra}>${esc(s)}</text>`;
 const I = {
@@ -83,5 +70,23 @@ ${info(130, after, 820, 42)}
 ${T(234, 1034, 36, 800, `Diajak oleh ${k.host.nama}`)}${T(234, 1076, 28, 700, k.host.linkedin ? 'LinkedIn tertaut' : 'Gabung lewat tautan di bawah')}
 ${T(130, 1184, 32, 700, 'Gabung lewat', '#fff')}${T(950, 1184, 32, 800, link, '#FFB020', 'text-anchor="end"')}</g></svg>`;
 }
+const png = (svg: string): Buffer => Buffer.from(new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Plus Jakarta Sans' } }).render().asPng());
 export const renderCard = (k: Kartu, kind: 'story' | 'og', site: string): Buffer =>
-	Buffer.from(new Resvg(cardSvg(k, kind, site), { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Plus Jakarta Sans' } }).render().asPng());
+	png(cardSvg(k, kind, site));
+
+export type Cap = { place: string; area: string; last: Date; n: number };
+/** Paspor kafe 1080x1350: sampai 9 stempel terbaru. */
+export function renderPassport(nama: string, caps: Cap[], site: string): Buffer {
+	const area = new Set(caps.map((c) => c.area).filter(Boolean)).size, show = [...caps].sort((a, b) => +b.last - +a.last).slice(0, 9);
+	const kol = show.length <= 4 ? 2 : 3, sel = kol === 2 ? 400 : 276, s = sel / 240, baris = Math.ceil(show.length / kol), y0 = 372 + Math.max(0, (840 - baris * sel) / 2);
+	const g = show.map((c, i) => {
+		const r = Math.floor(i / kol), isi = Math.min(kol, show.length - r * kol), x = 540 - (isi * sel) / 2 + (i % kol) * sel;
+		return `<g transform="translate(${x} ${y0 + r * sel}) scale(${s})">${stempel(c)}</g>`;
+	}).join('');
+	return png(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Plus Jakarta Sans"><rect width="1080" height="1350" fill="#1F6F54"/>
+<rect x="60" y="78" width="960" height="1212" rx="56" fill="#13231C"/><rect x="60" y="60" width="960" height="1212" rx="56" fill="#FFFDF6" stroke="#13231C" stroke-width="6"/>
+<path d="M60 116a56 56 0 0 1 56-56h848a56 56 0 0 1 56 56v214H60z" fill="#FFB020" stroke="#13231C" stroke-width="6"/>
+${T(120, 158, 30, 800, 'PASPOR KAFE', '#13231C', 'letter-spacing="3"')}${T(120, 232, 66, 800, nama, '#13231C', 'letter-spacing="-2"')}${T(120, 290, 32, 700, `${caps.length} kafe · ${area} area`)}
+<g transform="translate(850 120) scale(6)" fill="none" stroke="#13231C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z" fill="#fff"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/></g>
+${g}${caps.length > 9 ? T(540, 1236, 28, 700, `dan ${caps.length - 9} kafe lainnya`, '#4A5850', 'text-anchor="middle"') : ''}${T(540, 1326, 30, 800, `${site} · ${new URL(env.origin).host}`, '#FFB020', 'text-anchor="middle"')}</svg>`);
+}

@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, sql } from 'drizzl
 import type { Config } from '../shared/config.ts';
 import { cekAjakan, jarakKm, limitsFor, type DraftAjakan } from '../shared/rules.ts';
 import { hariRelatif, jam, rentang, umur } from '../shared/time.ts';
+import { getConfig } from './config.ts';
 import { code } from './crypto.ts';
 import { db, t, type Db } from './db/index.ts';
 import type { Category, Invitation, Place, User } from './db/schema.ts';
@@ -23,7 +24,10 @@ export type Kartu = {
 	hostGender: 'cewek' | 'cowok' | null;
 };
 type Row = { i: Invitation; p: Place; joined: number };
-const joinedCount = sql<number>`(select count(*)::int from participants x where x.invitation_id = ${t.invitations.id} and x.status = 'joined' and not x.is_host)`;
+// Tempat yang sedang ditawarkan ke daftar tunggu ikut dihitung terisi sampai tawarannya lewat.
+const joinedCount = sql<number>`(select count(*)::int from participants x where x.invitation_id = ${t.invitations.id} and not x.is_host and (x.status = 'joined' or (x.status = 'waiting' and x.offered_until > now())))`;
+type P = typeof t.participants.$inferSelect;
+const terisi = (ps: P[], kecuali?: string) => ps.filter((p) => !p.isHost && p.userId !== kecuali && (p.status === 'joined' || (p.status === 'waiting' && p.offeredUntil !== null && p.offeredUntil > new Date()))).length;
 
 async function toCards(rows: Row[]): Promise<Kartu[]> {
 	const ids = [...new Set(rows.map((r) => r.i.hostId))];
@@ -37,7 +41,7 @@ async function toCards(rows: Row[]): Promise<Kartu[]> {
 	}));
 }
 
-/** Semua ajakan terbuka yang boleh dilihat pengguna ini di peta. */
+/** Semua ajakan terbuka yang boleh dilihat pengguna ini di peta. Yang penuh ikut tampil selama belum mulai, supaya bisa masuk daftar tunggu. */
 export async function openInvitations(viewer: User): Promise<Kartu[]> {
 	const hide = await blockedIds(viewer.id);
 	const rows = await db.select({ i: t.invitations, p: t.places, joined: joinedCount }).from(t.invitations)
@@ -49,7 +53,7 @@ export async function openInvitations(viewer: User): Promise<Kartu[]> {
 			eq(t.categories.status, 'active'), sql`${t.categories.minAge} <= ${umur(viewer.birthDate)}`, eq(t.places.status, 'active')
 		))
 		.orderBy(asc(t.invitations.startsAt)).limit(500);
-	return (await toCards(rows.filter((r) => !hide.has(r.i.hostId)))).filter((k) => k.left > 0);
+	return (await toCards(rows.filter((r) => !hide.has(r.i.hostId)))).filter((k) => k.left > 0 || k.startsAt > new Date()).sort((a, b) => Number(b.left > 0) - Number(a.left > 0) || +a.startsAt - +b.startsAt);
 }
 
 export async function getInvitation(c: string) {
@@ -67,7 +71,7 @@ export const memberIds = async (invitationId: string, d: Db = db) =>
 
 async function insertInvitation(d: Db, v: Omit<typeof t.invitations.$inferInsert, 'code'>) {
 	const [i] = await d.insert(t.invitations).values({ ...v, code: code() }).returning();
-	await d.insert(t.participants).values({ invitationId: i.id, userId: i.hostId, isHost: true, status: 'joined', confirmedAt: new Date() });
+	await d.insert(t.participants).values({ invitationId: i.id, userId: i.hostId, isHost: true, everJoined: true, status: 'joined', confirmedAt: new Date() });
 	return i;
 }
 
@@ -137,11 +141,11 @@ export async function join(u: User, codeStr: string, c: Config): Promise<{ ok: t
 		const ps = await participantsOf(i.id, tx), me = ps.find((p) => p.userId === u.id);
 		if (me?.status === 'joined' || me?.status === 'pending') return { ok: true, status: me.status };
 		if (me?.status === 'rejected' || me?.status === 'removed') return no('Host tidak menerima permintaanmu untuk ajakan ini.');
-		if (ps.filter((p) => p.status === 'joined' && !p.isHost).length >= i.guests) return no('Yah, tempatnya baru saja penuh.');
+		if (terisi(ps, u.id) >= i.guests) return no('Yah, tempatnya baru saja penuh.');
 		if (await clash(tx, u.id, i.startsAt, i.endsAt)) return no('Kamu sudah punya acara ngopi di jam itu.');
 		const status = i.needsApproval ? ('pending' as const) : ('joined' as const);
-		await tx.insert(t.participants).values({ invitationId: i.id, userId: u.id, status })
-			.onConflictDoUpdate({ target: [t.participants.invitationId, t.participants.userId], set: { status, confirmedAt: null, arrivedAt: null } });
+		await tx.insert(t.participants).values({ invitationId: i.id, userId: u.id, status, everJoined: status === 'joined' })
+			.onConflictDoUpdate({ target: [t.participants.invitationId, t.participants.userId], set: { status, confirmedAt: null, arrivedAt: null, offeredUntil: null, ...(status === 'joined' ? { everJoined: true } : {}) } });
 		return { ok: true, status };
 	});
 	if (r.ok) {
@@ -161,10 +165,10 @@ export async function decide(host: User, codeStr: string, userId: string, accept
 		const ps = await participantsOf(i.id, tx);
 		if (ps.find((p) => p.userId === userId)?.status !== 'pending') return no('Permintaan ini sudah tidak berlaku.');
 		if (accept) {
-			if (ps.filter((p) => p.status === 'joined' && !p.isHost).length >= i.guests) return no('Tempatnya sudah penuh.');
+			if (terisi(ps) >= i.guests) return no('Tempatnya sudah penuh.');
 			if (await clash(tx, userId, i.startsAt, i.endsAt)) return no('Orang ini sudah punya acara lain di jam itu.');
 		}
-		await tx.update(t.participants).set({ status: accept ? 'joined' : 'rejected' }).where(and(eq(t.participants.invitationId, i.id), eq(t.participants.userId, userId)));
+		await tx.update(t.participants).set(accept ? { status: 'joined', everJoined: true } : { status: 'rejected' }).where(and(eq(t.participants.invitationId, i.id), eq(t.participants.userId, userId)));
 		return { ok: true };
 	});
 	if (r.ok) {
@@ -179,13 +183,14 @@ export async function leave(u: User, codeStr: string): Promise<{ ok: true } | Fa
 	const inv = await getInvitation(codeStr);
 	if (!inv || inv.raw.status !== 'open' || inv.raw.endsAt <= new Date()) return no('Ajakan ini sudah ditutup.');
 	const [old] = await db.select().from(t.participants).where(and(eq(t.participants.invitationId, inv.raw.id), eq(t.participants.userId, u.id)));
-	if (!old || old.isHost || !['joined', 'pending'].includes(old.status)) return no('Kamu tidak ada di ajakan ini.');
-	await db.update(t.participants).set({ status: 'left' }).where(and(eq(t.participants.invitationId, inv.raw.id), eq(t.participants.userId, u.id)));
+	if (!old || old.isHost || !['joined', 'pending', 'waiting'].includes(old.status)) return no('Kamu tidak ada di ajakan ini.');
+	await db.update(t.participants).set({ status: 'left', offeredUntil: null }).where(and(eq(t.participants.invitationId, inv.raw.id), eq(t.participants.userId, u.id)));
 	if (old.status === 'joined') {
 		const me = (await publicUsers([u.id])).get(u.id)!;
 		await addSystem(inv.raw.id, `${me.nama} batal datang`);
 		await notify([inv.raw.hostId], 'keluar', { url: `/a/${codeStr}`, vars: { orang: me.nama, kafe: inv.place.name, waktu: waktu(inv.raw) } });
 	}
+	await offerNext(inv.raw.id);
 	return { ok: true };
 }
 
@@ -195,9 +200,61 @@ export async function cancel(inv: Invitation, reason: string, status: 'cancelled
 	const [p] = await db.select().from(t.places).where(eq(t.places.id, i.placeId));
 	const ps = await participantsOf(i.id);
 	await addSystem(i.id, status === 'removed' ? 'Ajakan ini dihentikan admin' : 'Host membatalkan ajakan ini');
-	const to = ps.filter((x) => (x.status === 'joined' || x.status === 'pending') && (status === 'removed' || !x.isHost)).map((x) => x.userId);
+	const to = ps.filter((x) => ['joined', 'pending', 'waiting'].includes(x.status) && (status === 'removed' || !x.isHost)).map((x) => x.userId);
 	await notify(to, 'batal', { url: `/a/${i.code}`, vars: { kafe: p.name, waktu: waktu(i), alasan: reason } });
 	return true;
+}
+
+export const MAKS_TUNGGU = 10;
+/** Masuk daftar tunggu ajakan yang penuh. */
+export async function wait(u: User, codeStr: string, c: Config): Promise<{ ok: true } | Fail> {
+	const inv = await getInvitation(codeStr);
+	if (!inv || (await blockedIds(u.id)).has(inv.raw.hostId)) return no('Ajakan tidak ditemukan.');
+	if (!c.invite.waitlist) return no('Daftar tunggu sedang ditutup.');
+	const linked = await identitiesOf(u.id);
+	return db.transaction(async (tx): Promise<{ ok: true } | Fail> => {
+		const [i] = await tx.select().from(t.invitations).where(eq(t.invitations.id, inv.raw.id)).for('update');
+		if (i.hostId === u.id) return no('Ini ajakanmu sendiri.');
+		const b = joinBlocker(u, i, inv.category, linked, c);
+		if (b) return b;
+		if (i.startsAt <= new Date()) return no('Ajakannya sudah mulai.');
+		const ps = await participantsOf(i.id, tx), me = ps.find((p) => p.userId === u.id);
+		if (me && ['joined', 'pending', 'waiting'].includes(me.status)) return { ok: true };
+		if (me?.status === 'rejected' || me?.status === 'removed') return no('Host tidak menerima permintaanmu untuk ajakan ini.');
+		if (terisi(ps) < i.guests) return no('Masih ada tempat. Kamu bisa langsung gabung.');
+		if (ps.filter((p) => p.status === 'waiting').length >= MAKS_TUNGGU) return no('Daftar tunggunya juga sudah penuh.');
+		await tx.insert(t.participants).values({ invitationId: i.id, userId: u.id, status: 'waiting' })
+			.onConflictDoUpdate({ target: [t.participants.invitationId, t.participants.userId], set: { status: 'waiting', offeredUntil: null, createdAt: new Date() } });
+		return { ok: true };
+	});
+}
+export const antrean = (ps: P[]) => ps.filter((p) => p.status === 'waiting').sort((a, b) => +a.createdAt - +b.createdAt);
+/** Tawarkan tempat kosong ke antrean terdepan, dan tahan tempat itu untuk mereka sebentar. */
+export async function offerNext(invitationId: string) {
+	const c = await getConfig(), now = new Date();
+	const r = await db.transaction(async (tx) => {
+		const [i] = await tx.select().from(t.invitations).where(eq(t.invitations.id, invitationId)).for('update');
+		if (!i || i.status !== 'open' || i.startsAt <= now) return null;
+		const ps = await participantsOf(i.id, tx), kosong = i.guests - terisi(ps);
+		const next = kosong > 0 ? antrean(ps).filter((p) => !p.offeredUntil).slice(0, kosong) : [];
+		const until = new Date(Math.min(now.getTime() + c.invite.waitOfferMinutes * 6e4, i.startsAt.getTime()));
+		if (next.length) await tx.update(t.participants).set({ offeredUntil: until }).where(and(eq(t.participants.invitationId, i.id), inArray(t.participants.userId, next.map((p) => p.userId))));
+		return { i, until, ids: next.map((p) => p.userId) };
+	});
+	if (!r?.ids.length) return;
+	const [p] = await db.select().from(t.places).where(eq(t.places.id, r.i.placeId));
+	await notify(r.ids, 'tempat-kosong', { url: `/a/${r.i.code}`, vars: { kafe: p.name, waktu: waktu(r.i), batas: jam(r.until) } });
+}
+/** Lepaskan tawaran yang tidak diambil, lalu teruskan ke orang berikutnya. */
+export async function sweepWaitlist() {
+	const lewat = await db.update(t.participants).set({ status: 'left', offeredUntil: null }).where(and(eq(t.participants.status, 'waiting'), lt(t.participants.offeredUntil, new Date()))).returning();
+	for (const p of lewat) {
+		const [r] = await db.select({ i: t.invitations, p: t.places }).from(t.invitations).innerJoin(t.places, eq(t.places.id, t.invitations.placeId)).where(eq(t.invitations.id, p.invitationId));
+		if (r.i.status === 'open') await notify([p.userId], 'tunggu-lewat', { url: `/a/${r.i.code}`, vars: { kafe: r.p.name, waktu: waktu(r.i) } });
+	}
+	const rows = await db.selectDistinct({ id: t.participants.invitationId }).from(t.participants).innerJoin(t.invitations, eq(t.invitations.id, t.participants.invitationId))
+		.where(and(eq(t.participants.status, 'waiting'), sql`${t.participants.offeredUntil} is null`, eq(t.invitations.status, 'open'), gt(t.invitations.startsAt, new Date())));
+	for (const r of rows) await offerNext(r.id);
 }
 
 export async function confirmComing(u: User, inv: Invitation) {
@@ -233,6 +290,7 @@ export async function completeInvitation(i: Invitation, c: Config) {
 	if (!done) return;
 	await db.update(t.participants).set({ attendance: 'present' }).where(and(eq(t.participants.invitationId, i.id), eq(t.participants.status, 'joined'), sql`${t.participants.arrivedAt} is not null`));
 	await db.update(t.participants).set({ status: 'rejected' }).where(and(eq(t.participants.invitationId, i.id), eq(t.participants.status, 'pending')));
+	await db.update(t.participants).set({ status: 'left', offeredUntil: null }).where(and(eq(t.participants.invitationId, i.id), eq(t.participants.status, 'waiting')));
 	const ids = await memberIds(i.id);
 	const [p] = await db.select().from(t.places).where(eq(t.places.id, i.placeId));
 	if (ids.length > 1) {
@@ -250,7 +308,11 @@ export async function completeInvitation(i: Invitation, c: Config) {
 	}
 }
 
-export type Milik = Kartu & { isHost: boolean; myStatus: string; unread: number; pending: number };
+/** Apakah peserta ini masih perlu menjawab "sudah pulang aman?" */
+export const perluAman = (i: Invitation, me: Pick<P, 'status' | 'safe' | 'attendance'> | null) =>
+	!!i.safeAskedAt && me?.status === 'joined' && !me.safe && me.attendance !== 'absent' && Date.now() - i.safeAskedAt.getTime() < 48 * 36e5;
+
+export type Milik = Kartu & { tanyaAman: boolean; isHost: boolean; myStatus: string; unread: number; pending: number };
 /** Ajakan milik pengguna: yang dibuat maupun yang diikuti. */
 export async function mine(userId: string): Promise<Milik[]> {
 	const rows = await db.select({
@@ -259,10 +321,10 @@ export async function mine(userId: string): Promise<Milik[]> {
 		pending: sql<number>`(select count(*)::int from participants x where x.invitation_id = ${t.invitations.id} and x.status = 'pending')`
 	}).from(t.participants)
 		.innerJoin(t.invitations, eq(t.invitations.id, t.participants.invitationId)).innerJoin(t.places, eq(t.places.id, t.invitations.placeId))
-		.where(and(eq(t.participants.userId, userId), inArray(t.participants.status, ['joined', 'pending'])))
+		.where(and(eq(t.participants.userId, userId), inArray(t.participants.status, ['joined', 'pending', 'waiting'])))
 		.orderBy(desc(t.invitations.startsAt)).limit(100);
 	const cards = await toCards(rows);
-	return cards.map((c, n) => ({ ...c, isHost: rows[n].me.isHost, myStatus: rows[n].me.status, unread: rows[n].me.status === 'joined' ? rows[n].unread : 0, pending: rows[n].me.isHost ? rows[n].pending : 0 }));
+	return cards.map((c, n) => ({ ...c, tanyaAman: perluAman(rows[n].i, rows[n].me), isHost: rows[n].me.isHost, myStatus: rows[n].me.status, unread: rows[n].me.status === 'joined' ? rows[n].unread : 0, pending: rows[n].me.isHost ? rows[n].pending : 0 }));
 }
 
 export type Riwayat = Awaited<ReturnType<typeof history>>;
@@ -280,8 +342,8 @@ export async function history(userId: string, viewerId: string) {
 	const visible = others.filter((o) => !hide.has(o.userId));
 	const people = await publicUsers(visible.map((o) => o.userId));
 	const hosted = rows.filter((r) => r.me.isHost).map((r) => ({ code: r.i.code, place: r.p.name, area: r.p.area, at: r.i.startsAt, guests: others.filter((o) => o.invitationId === r.i.id).length }));
-	const cafes = new Map<string, { place: string; area: string; last: Date; n: number }>();
-	for (const r of went) { const c = cafes.get(r.p.id); if (c) c.n++; else cafes.set(r.p.id, { place: r.p.name, area: r.p.area, last: r.i.startsAt, n: 1 }); }
+	const cafes = new Map<string, { id: string; place: string; area: string; last: Date; n: number }>();
+	for (const r of went) { const c = cafes.get(r.p.id); if (c) c.n++; else cafes.set(r.p.id, { id: r.p.id, place: r.p.name, area: r.p.area, last: r.i.startsAt, n: 1 }); }
 	const friends = new Map<string, { user: PublicUser; place: string; n: number }>();
 	for (const r of went) for (const o of visible.filter((x) => x.invitationId === r.i.id)) {
 		const f = friends.get(o.userId), pu = people.get(o.userId);

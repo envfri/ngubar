@@ -121,6 +121,9 @@ export const invitations = pgTable('invitations', {
 	statusReason: text('status_reason'),
 	confirmSentAt: at('confirm_sent_at'),
 	reminderSentAt: at('reminder_sent_at'),
+	/** Kapan pelanggan area dikabari, dan kapan peserta ditanya sudah pulang aman. */
+	alertedAt: at('alerted_at'),
+	safeAskedAt: at('safe_asked_at'),
 	createdAt: now('created_at')
 }, (t) => [
 	index('invitations_open_ix').on(t.status, t.startsAt),
@@ -136,6 +139,14 @@ export const participants = pgTable('participants', {
 	arrivedAt: at('arrived_at'),
 	attendance: text('attendance').$type<'unknown' | 'present' | 'absent'>().notNull().default('unknown'),
 	lastReadId: integer('last_read_id').notNull().default(0),
+	/** Pernah benar-benar masuk ajakan, bukan hanya meminta atau antre. Menentukan bobot laporan. */
+	everJoined: boolean('ever_joined').notNull().default(false),
+	/** Daftar tunggu: tempat dipesankan untuk orang ini sampai waktu tersebut. */
+	offeredUntil: at('offered_until'),
+	safe: text('safe').$type<'ok' | 'help'>(),
+	safeAt: at('safe_at'),
+	safeNote: text('safe_note'),
+	safeHandledAt: at('safe_handled_at'),
 	createdAt: now('created_at')
 }, (t) => [
 	primaryKey({ columns: [t.invitationId, t.userId] }),
@@ -192,6 +203,14 @@ export const placePhotos = pgTable('place_photos', {
 	status: text('status').$type<'pending' | 'approved'>().notNull().default('pending'),
 	createdAt: now('created_at')
 }, (t) => [index('place_photos_place_ix').on(t.placeId, t.status), index('place_photos_status_ix').on(t.status)]);
+
+// "Kabari aku": kecamatan yang ingin dipantau. Hanya nama area, bukan lokasi pengguna.
+export const areaAlerts = pgTable('area_alerts', {
+	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	area: text('area').notNull(),
+	city: text('city').notNull(),
+	createdAt: now('created_at')
+}, (t) => [primaryKey({ columns: [t.userId, t.city, t.area] }), index('area_alerts_area_ix').on(t.city, t.area)]);
 
 // Penghitung pemakaian layanan luar, misalnya "google-foto:2027-01".
 export const counters = pgTable('counters', { key: text('key').primaryKey(), n: integer('n').notNull().default(0) });
@@ -301,7 +320,7 @@ export type UserStatus = 'active' | 'restricted' | 'suspended' | 'closed';
 export type NameMatch = 'pending' | 'matched' | 'mismatch' | 'approved' | 'rejected';
 export type Provider = 'google' | 'linkedin';
 export type InvitationStatus = 'open' | 'cancelled' | 'completed' | 'removed';
-export type ParticipantStatus = 'pending' | 'joined' | 'rejected' | 'left' | 'removed';
+export type ParticipantStatus = 'pending' | 'joined' | 'rejected' | 'left' | 'removed' | 'waiting';
 export type MessageKind = 'text' | 'photo' | 'quick' | 'system';
 export type User = typeof users.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;

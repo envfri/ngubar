@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	export type Titik = { id: string; lat: number; lng: number; label: string; aria: string };
+	export type Titik = { id: string; lat: number; lng: number; label: string; aria: string; redup?: boolean };
 </script>
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -72,6 +72,7 @@
 			p.b.classList.toggle('susun', ke > 0);
 			p.b.querySelector('.i span')!.textContent = t.label;
 			p.b.classList.toggle('polos', !t.label);
+			p.b.classList.toggle('penuh', !!t.redup);
 			p.b.setAttribute('aria-label', t.aria);
 		}
 	});
@@ -119,6 +120,7 @@
 	.info { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); width: max-content; max-width: 80%; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--putih); border: 2px dashed #8a968e; border-radius: 12px; font-size: 12.5px; font-weight: 600; }
 	:global(.pin-peta) { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; font-family: inherit; cursor: pointer; }
 	:global(.pin-peta .i) { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px; background: var(--kuning); color: var(--tinta); border: var(--b); box-shadow: var(--bayang); font-weight: 800; font-size: 13px; white-space: nowrap; }
+	:global(.pin-peta.penuh .i) { background: var(--putih); color: var(--redup); }
 	:global(.pin-peta[aria-pressed='true'] .i) { background: var(--tinta); color: var(--kuning); }
 	:global(.pin-peta.polos .i) { padding: 0; width: 44px; justify-content: center; gap: 0; }
 	:global(.pin-peta.susun i) { visibility: hidden; }

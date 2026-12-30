@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
-import { placePhotos } from '#lib/server/places.ts';
+import { openCity, placePhotos } from '#lib/server/places.ts';
 import { inOpenCity } from '#lib/server/invitations.ts';
 import { allow } from '#lib/server/ratelimit.ts';
 import { activeNow } from '#lib/server/users.ts';
@@ -13,11 +13,10 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const c = await getConfig(), q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), lat = Number(url.searchParams.get('lat')), lng = Number(url.searchParams.get('lng'));
 	const here = url.searchParams.has('lat') && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && Number.isFinite(lat) && Number.isFinite(lng);
 	const o = here ? { lat, lng } : c.map.cities[0], from = sql`ST_SetSRID(ST_MakePoint(${o.lng}, ${o.lat}), 4326)::geography`;
-	const kota = sql.join(c.map.cities.map((k) => sql`ST_DWithin(${t.places.geog}, ST_SetSRID(ST_MakePoint(${k.lng}, ${k.lat}), 4326)::geography, ${k.radiusKm * 1000})`), sql` or `);
 	// Setiap kata harus ada di nama, area, atau alamat. "kenangan tebet" menemukan Kopi Kenangan di Tebet.
 	const words = q.split(/\s+/).filter(Boolean).slice(0, 5).map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`);
 	const rows = await db.select({ id: t.places.id, name: t.places.name, address: t.places.address, area: t.places.area, city: t.places.city, partner: t.places.partner, m: sql<number>`ST_Distance(${t.places.geog}, ${from})` }).from(t.places)
-		.where(and(eq(t.places.status, 'active'), sql`(${kota})`, ...words.map((w) => sql`(${t.places.name} || ' ' || ${t.places.area} || ' ' || ${t.places.city} || ' ' || ${t.places.address}) ilike ${w}`)))
+		.where(and(eq(t.places.status, 'active'), openCity(c), ...words.map((w) => sql`(${t.places.name} || ' ' || ${t.places.area} || ' ' || ${t.places.city} || ' ' || ${t.places.address}) ilike ${w}`)))
 		.orderBy(sql`${t.places.partner} desc`, ...(words.length ? [sql`(${t.places.name} ilike ${words[0]}) desc`] : []), sql`${t.places.geog} <-> ${from}`).limit(25);
 	const foto = await placePhotos(rows.map((r) => r.id));
 	return json({ kafe: rows.map(({ m, ...r }) => ({ ...r, km: here ? m / 1000 : null, foto: foto.get(r.id)?.[0] ?? null })) });

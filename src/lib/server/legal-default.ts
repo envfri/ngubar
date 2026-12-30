@@ -43,7 +43,8 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 
 - Dari akun Google atau LinkedIn: nama, email, dan tautan foto. Kami tidak menerima kata sandi, jabatan, atau daftar koneksimu.
 - Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, foto profil, dan foto kafe yang kamu kirim.
-- Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, dan laporan.
+- Yang kamu pilih: area yang ingin dikabari. Hanya nama kecamatannya, bukan lokasimu.
+- Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, laporan, dan jawabanmu atas "sudah pulang aman?". Jawaban itu hanya dilihat admin.
 
 ## Untuk apa
 
@@ -79,9 +80,10 @@ Kamu bisa mengunduh dan menghapus datamu sendiri dari halaman Akun. Untuk hak la
 - Pesan minumanmu sendiri dan jangan ditinggal.
 - Ngobrol lewat chat di sini, jangan buru-buru pindah ke WhatsApp.
 - Kalau tidak nyaman, pulang saja. Kamu tidak perlu alasan.
+- Jawab "Sudah pulang aman?" setelah selesai. Kalau ada yang tidak beres, admin langsung diberi tahu.
 - Laporkan siapa pun yang meminta uang, menawarkan bisnis, atau memaksa pindah tempat.
 
-Dalam keadaan darurat, hubungi **110** (polisi) atau **112** (layanan darurat).` }
+Dalam keadaan darurat, hubungi **110** (polisi) atau **112** (layanan darurat). Untuk kekerasan terhadap perempuan dan anak, hubungi **SAPA 129**.` }
 } as const;
 export type LegalSlug = keyof typeof LEGAL;
 export const isLegal = (s: string): s is LegalSlug => Object.hasOwn(LEGAL, s);

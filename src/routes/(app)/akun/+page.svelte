@@ -3,9 +3,11 @@
 	import { enhance } from '$app/forms';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import KabariAku from '#lib/ui/KabariAku.svelte';
 	import Lembar from '#lib/ui/Lembar.svelte';
 	import { lalu } from '#lib/shared/time.ts';
 	let { data, form } = $props();
+	let kabari = $state(false);
 	let hapus = $state(false), pratinjau = $state<string | null>(null), hapusFoto = $state(false), push = $state<'cek' | 'aktif' | 'mati' | 'tolak' | 'ios' | 'tidak'>('cek'), pasang = $state<any>(null), pushSalah = $state('');
 	const LABEL: Record<string, string> = { google: 'Google', linkedin: 'LinkedIn' }, JENIS: Record<string, string> = { warning: 'Peringatan', restrict: 'Dibatasi', suspend: 'Ditangguhkan', close: 'Ditutup' };
 	const GALAT: Record<string, string> = { dipakai: 'Akun itu sudah dipakai pengguna lain.', 'sudah-ada': 'Kamu sudah menghubungkan akun lain dari penyedia itu.', batal: 'Kamu membatalkan proses menghubungkan.', gagal: 'Akun belum berhasil dihubungkan. Coba lagi.', ditolak: 'Akun itu tidak bisa dipakai di sini.' };
@@ -40,7 +42,7 @@
 	{#if data.galat}<p class="pesan awas" role="alert">{GALAT[data.galat] ?? GALAT.gagal}</p>{/if}
 	{#each data.sanksi as s (s.id)}<div class="pesan salah"><b>{JENIS[s.kind]}</b> · {lalu(s.at)}<br />{s.reason}{#if data.kontak}<br /><a href="mailto:{data.kontak}">Minta ditinjau ulang</a>{/if}</div>{/each}
 
-	{#if data.saya}<a class="kotak baris" href="/u/{data.saya.id}" style="text-decoration:none"><Avatar u={data.saya} s={52} /><span class="mulur"><b>{data.saya.nama}, {data.saya.umur}</b><br /><span class="kecil redup">Lihat profil dan riwayatmu</span></span></a>{/if}
+	{#if data.saya}<a class="kotak baris" href="/u/{data.saya.id}" style="text-decoration:none"><Avatar u={data.saya} s={52} /><span class="mulur"><b>{data.saya.nama}, {data.saya.umur}</b><br /><span class="kecil redup">Lihat profil dan riwayatmu</span></span></a><a class="kotak baris" href="/u/{data.saya.id}/paspor" style="text-decoration:none"><span class="cap"><Icon n="cangkir" s={26} /></span><span class="mulur"><b>Paspor kafe</b><br /><span class="kecil redup">Kumpulkan stempel dari tiap kafe</span></span></a>{/if}
 
 	<section class="kotak tumpuk"><h2>Akun terhubung</h2>
 		{#each ['linkedin', 'google'] as p (p)}{const a = $derived(punya(p))}<div class="baris antara"><span class="mulur"><b>{LABEL[p]}</b><br /><span class="mini redup">{a?.nama ?? 'Belum terhubung'}</span></span>{#if a}<span class="tanda hijau"><Icon n="centang" s={13} />Terhubung</span>{:else if p === 'google' ? data.google : data.linkedin}<a class="btn kecil utama" href="/auth/{p}" data-sveltekit-reload>Hubungkan</a>{:else}<span class="mini redup">Belum tersedia</span>{/if}</div>{/each}
@@ -58,6 +60,7 @@
 		<p class="mini redup">Nama ({data.akun.nama}), email ({data.akun.email}), nomor HP ({data.akun.nomor}), tanggal lahir, dan gender hanya bisa diubah admin{#if data.kontak} lewat <a href="mailto:{data.kontak}">{data.kontak}</a>{/if}.</p></form>
 
 	<section class="kotak tumpuk"><h2>Notifikasi</h2>
+		{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku ajakan baru di area{data.area ? ` (${data.area})` : ''}</button>{/if}
 		{#if push === 'aktif'}<div class="baris antara"><span>Perangkat ini menerima notifikasi.</span><button class="btn kecil" onclick={matikan}>Matikan</button></div>
 		{:else if push === 'mati'}<button class="btn utama" onclick={nyalakan}><Icon n="lonceng" />Nyalakan di perangkat ini</button>
 		{:else if push === 'tolak'}<p class="pesan awas kecil">Notifikasi diblokir browser. Izinkan lewat pengaturan situs, lalu muat ulang.</p>
@@ -76,7 +79,9 @@
 		<button class="teks" style="color:var(--merah);align-self:flex-start" onclick={() => (hapus = true)}>Hapus akun</button></section>
 	<nav class="baris bungkus mini" aria-label="Dokumen" style="gap:6px 16px"><a href="/legal/aturan-main">Aturan Main</a><a href="/legal/privasi">Privasi</a><a href="/legal/tanggung-jawab">Tanggung Jawab</a><a href="/legal/tips-aman">Tips Aman</a>{#if data.situs.donasi}<a href="/donasi">Donasi</a>{/if}{#if data.saya?.admin}<a href="/admin" data-sveltekit-reload>Admin</a>{/if}</nav>
 </main>
+{#if data.kabari}<KabariAku bind:buka={kabari} />{/if}
 <Lembar bind:buka={hapus} judul="Hapus akun?">
 	<p>Profil, riwayat, foto, dan pesanmu dihapus permanen. Ajakan yang masih terbuka dibatalkan dan pesertanya dikabari.</p>
 	<form method="POST" action="?/hapus" {@attach enhance()} class="tumpuk"><label class="isian">Ketik HAPUS untuk melanjutkan<input name="yakin" autocomplete="off" required /></label>{#if form?.hapus}<p class="salah" role="alert">{form.hapus}</p>{/if}<button class="btn bahaya">Hapus akunku</button></form>
 </Lembar>
+<style>.cap { width: 52px; height: 52px; border-radius: 50%; background: var(--kuning); border: var(--b); display: grid; place-items: center; flex: none; }</style>

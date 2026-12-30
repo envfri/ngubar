@@ -1,0 +1,74 @@
+// Uji ujung ke ujung: kabari aku, daftar tunggu, sudah pulang aman, dan paspor kafe.
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { aksi, akun, api, buat, detik, foto, id, lapor, lewat, log, mulai, orang, ORIGIN, pesan, skor, sql, totp, tunggu, tutup, uji } from './bantu.mjs';
+
+try {
+	await mulai();
+	console.log('Kabari aku, daftar tunggu, pulang aman, paspor');
+	const raka = await akun('Raka Pratama', 'raka@contoh.test'), sari = await akun('Sari Lestari', 'sari@contoh.test', { gender: 'cewek' }), bos = await akun('Pemilik Ngubar', 'pemilik@contoh.test', { ctx: { viewport: { width: 1360, height: 900 } } });
+	await bos.goto(ORIGIN + '/admin/pengguna'); await bos.fill('[name=kode]', totp((await bos.innerText('b[style]')).replace(/\s/g, ''))); await bos.click('button:has-text("Masuk ke admin")'); await bos.waitForURL(ORIGIN + '/admin');
+	const citra = await akun('Citra Maharani', 'citra@contoh.test', { gender: 'cewek' }), eka = await akun('Eka Putri', 'eka@contoh.test', { gender: 'cewek' }), fajar = await akun('Fajar Nugroho', 'fajar@contoh.test'), gita = await akun('Gita Savitri', 'gita@contoh.test', { gender: 'cewek' });
+	const notif = async (email, type) => (await sql`select * from notifications where user_id = ${await id(email)} and type = ${type} order by id`), status = async (kode, email) => (await sql`select p.* from participants p join invitations i on i.id = p.invitation_id where i.code = ${kode} and p.user_id = ${await id(email)}`)[0];
+	const area = (p, pilih) => api(p, '/api/area', { method: 'PUT', data: { pilih } }), matang = (kode) => sql`update invitations set created_at = now() - interval '1 minute' where code = ${kode}`;
+	let ramai;
+	await uji('kabari aku: pilih area lewat layar, area palsu ditolak', async () => {
+		await eka.goto(ORIGIN); await eka.click('button:has-text("Kabari aku")'); await eka.click('dialog button:text-is("Tebet")'); await foto(eka, 'kabari'); await eka.click('text=Kabari aku di 1 area'); await eka.waitForSelector('text=Siap. Kami kabari');
+		assert.equal((await area(fajar, ['Tebet|Jakarta Selatan'])).status(), 200); assert.equal((await area(fajar, ['Atlantis|Laut'])).status(), 400); assert.equal((await area(gita, ['Menteng|Jakarta Pusat'])).status(), 200); assert.equal((await area(citra, ['Tebet|Jakarta Selatan'])).status(), 200);
+	});
+	await uji('kabari aku: hanya yang areanya cocok dan bisa ikut, sekali saja, dan ada batas harian', async () => {
+		const c = await buat(citra, { mulai: '08:00', selesai: '09:00', guests: 2, audience: 'cewek' }); assert.equal(typeof c, 'string', JSON.stringify(c)); await matang(c); await detik();
+		await tunggu(async () => (await notif('eka@contoh.test', 'area')).length === 1, 75000); await detik(); await new Promise((r) => setTimeout(r, 6000));
+		assert.equal((await notif('eka@contoh.test', 'area')).length, 1); assert.match((await notif('eka@contoh.test', 'area'))[0].title, /Tebet/);
+		for (const x of ['fajar', 'gita', 'citra']) assert.equal((await notif(x + '@contoh.test', 'area')).length, 0, x); // khusus cewek, beda area, host sendiri
+		await sql`insert into notifications (user_id, type, title, body, url) select user_id, type, title, body, url from notifications, generate_series(1, 2) where type = 'area'`;
+		ramai = await buat(citra, { mulai: '20:00', selesai: '21:00', guests: 2 }); await matang(ramai); await detik(); await tunggu(async () => (await notif('fajar@contoh.test', 'area')).length === 1, 75000); assert.equal((await notif('eka@contoh.test', 'area')).length, 3);
+	});
+	await uji('daftar tunggu: hanya saat penuh, urut, dan tidak bisa membaca chat', async () => {
+		assert.match(await pesan(await aksi(gita, `/a/${ramai}?/tunggu`, {})), /langsung gabung/);
+		await aksi(sari, `/a/${ramai}?/gabung`, {}); await aksi(raka, `/a/${ramai}?/gabung`, {}); assert.equal((await sql`select count(*)::int n from participants p join invitations i on i.id = p.invitation_id where i.code = ${ramai} and p.status = 'joined'`)[0].n, 3);
+		await eka.goto(ORIGIN); await eka.waitForSelector('.pin-peta.penuh'); await foto(eka, 'peta-penuh');
+		await eka.goto(`${ORIGIN}/a/${ramai}`); await eka.click('text=Masuk daftar tunggu'); await eka.waitForSelector('text=Kamu nomor 1 di daftar tunggu'); await foto(eka, 'tunggu');
+		assert.equal((await aksi(fajar, `/a/${ramai}?/tunggu`, {})).status(), 200); assert.equal((await aksi(gita, `/a/${ramai}?/tunggu`, {})).status(), 200);
+		assert.equal((await api(eka, `/api/ajakan/${ramai}/pesan`)).status(), 404); assert.match(await pesan(await aksi(eka, `/a/${ramai}?/gabung`, {})), /penuh/);
+		await citra.goto(`${ORIGIN}/a/${ramai}`); await citra.waitForSelector('text=3 orang di daftar tunggu'); await eka.goto(ORIGIN + '/ajakanku'); await eka.waitForSelector('.tanda:has-text("Daftar tunggu")');
+	});
+	await uji('daftar tunggu: tempat ditahan untuk yang terdepan, lalu diteruskan bila lewat', async () => {
+		await aksi(raka, `/a/${ramai}?/keluar`, {}); assert.equal((await notif('eka@contoh.test', 'tempat-kosong')).length, 1); assert.equal((await notif('fajar@contoh.test', 'tempat-kosong')).length, 0);
+		assert.match(await pesan(await aksi(raka, `/a/${ramai}?/gabung`, {})), /penuh/); assert.match(await pesan(await aksi(fajar, `/a/${ramai}?/gabung`, {})), /penuh/); // tidak bisa menyerobot
+		await eka.goto(`${ORIGIN}/a/${ramai}`); await eka.waitForSelector('text=Tempatnya terbuka untukmu'); await foto(eka, 'tawaran');
+		await sql`update participants set offered_until = now() - interval '1 second' where status = 'waiting' and offered_until is not null`; await detik(); await tunggu(async () => (await notif('fajar@contoh.test', 'tempat-kosong')).length === 1, 75000);
+		assert.equal((await status(ramai, 'eka@contoh.test')).status, 'left'); assert.equal((await notif('eka@contoh.test', 'tunggu-lewat')).length, 1);
+		assert.equal((await aksi(fajar, `/a/${ramai}?/gabung`, {})).status(), 200); assert.equal((await status(ramai, 'fajar@contoh.test')).status, 'joined'); assert.equal((await status(ramai, 'gita@contoh.test')).status, 'waiting');
+		assert.equal((await notif('gita@contoh.test', 'tempat-kosong')).length, 0);
+	});
+	await uji('yang cuma antre tidak dianggap pernah berinteraksi saat melapor', async () => {
+		await api(citra, `/api/ajakan/${ramai}/pesan`, { method: 'POST', data: { body: 'Halo semua' } }); await lapor(eka, await id('citra@contoh.test'), 'pelecehan', ramai); assert.equal((await sql`select status from users where email = 'citra@contoh.test'`)[0].status, 'active');
+	});
+	await uji('sudah pulang aman: ditanya sekali, hanya ke peserta', async () => {
+		await lewat(ramai); await detik(); await tunggu(async () => (await status(ramai, 'gita@contoh.test')).status === 'left', 75000); await detik(); await tunggu(async () => (await notif('fajar@contoh.test', 'pulang')).length === 1, 75000);
+		for (const x of ['citra', 'sari']) assert.equal((await notif(x + '@contoh.test', 'pulang')).length, 1, x); for (const x of ['eka', 'gita', 'raka']) assert.equal((await notif(x + '@contoh.test', 'pulang')).length, 0, x);
+		await fajar.goto(ORIGIN + '/ajakanku'); await foto(fajar, 'ajakanku-aman'); await fajar.click('text=Sudah pulang aman?'); await fajar.waitForURL(/pulang$/); await foto(fajar, 'pulang'); await fajar.click('button:text-is("Aman")'); await fajar.waitForSelector('text=Syukurlah'); await foto(fajar, 'pulang-aman');
+		await gita.goto(`${ORIGIN}/a/${ramai}/pulang`); assert.ok(!gita.url().endsWith('/pulang'));
+	});
+	await uji('tidak aman: moderator dikabari, nomor darurat tampil, dan permintaan tidak bisa hilang', async () => {
+		await sari.goto(`${ORIGIN}/a/${ramai}/pulang`); await sari.click('text=Ada yang tidak beres'); await sari.waitForSelector('text=Kami sudah memberi tahu admin'); assert.equal(await sari.locator('a[href="tel:129"]').count(), 1); await foto(sari, 'pulang-bantu', true);
+		assert.equal((await notif('pemilik@contoh.test', 'admin-aman')).length, 1); await sari.fill('[name=cerita]', 'Ada yang membuntuti sampai parkiran.'); await sari.click('text=Kirim ke admin'); await sari.waitForSelector('text=Ceritamu sudah kami terima');
+		await sari.click('text=Sekarang aku sudah aman'); await tunggu(async () => /sudah aman/.test((await status(ramai, 'sari@contoh.test')).safe_note)); assert.equal((await status(ramai, 'sari@contoh.test')).safe, 'help');
+		assert.ok(!(await (await api(fajar, `/a/${ramai}/pulang/__data.json`)).text()).includes('membuntuti'));
+		await bos.goto(ORIGIN + '/admin/laporan'); await bos.waitForSelector('text=membuntuti'); await foto(bos, 'a-bantuan', true); await bos.fill('[name=catatan]', 'Sudah ditelepon, aman di rumah.'); await bos.click('text=Sudah ditangani'); await bos.waitForSelector('text=membuntuti', { state: 'detached' }); assert.equal((await sql`select count(*)::int n from audit_log where action = 'aman.ditangani'`)[0].n, 1);
+	});
+	await uji('paspor kafe: stempel dari ajakan selesai, gambar hanya milik sendiri', async () => {
+		await fajar.goto(`${ORIGIN}/u/${await id('fajar@contoh.test')}/paspor`); await fajar.waitForSelector('svg[aria-label^="Stempel Kopi Kenangan"]'); await foto(fajar, 'paspor', true);
+		const g = await api(fajar, '/paspor-gambar'); assert.equal(g.headers()['content-type'], 'image/png'); assert.equal((await sharp(await g.body()).metadata()).height, 1350); assert.equal((await api(gita, '/paspor-gambar')).status(), 404); assert.equal((await api(await orang(), '/paspor-gambar')).status(), 303);
+		await gita.goto(`${ORIGIN}/u/${await id('gita@contoh.test')}/paspor`); await gita.waitForSelector('text=Stempel pertamamu');
+	});
+	await uji('paspor dan profil tetap terbuka bila dua kafe bernama dan berarea sama', async () => {
+		const u = await id('fajar@contoh.test'), kafe = await sql`select id from places where (name, area) in (select name, area from places group by 1, 2 having count(*) > 1) order by name, area limit 2`; assert.equal(kafe.length, 2);
+		for (const [i, k] of kafe.entries()) { const [v] = await sql`insert into invitations (code, host_id, category_id, place_id, starts_at, ends_at, guests, description, status) values (${'kembar' + i}, ${u}, 'ngopi', ${k.id}, now() - interval '5 days', now() - interval '4 days', 1, 'x', 'completed') returning id`; for (const [o, h] of [[u, true], [await id('gita@contoh.test'), false]]) await sql`insert into participants (invitation_id, user_id, is_host, status, attendance) values (${v.id}, ${o}, ${h}, 'joined', 'present')`; }
+		await fajar.goto(`${ORIGIN}/u/${u}/paspor`); await fajar.waitForSelector('text=3 kafe'); assert.equal(await fajar.locator('svg[aria-label^="Stempel"]').count(), 3);
+		await fajar.goto(`${ORIGIN}/u/${u}`); await fajar.click('[role=tab]:nth-child(2)'); await fajar.waitForSelector('text=Lihat paspor kafe');
+	});
+	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([raka, sari, bos, citra, eka, fajar, gita].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
+} catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
+await tutup();

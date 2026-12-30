@@ -4,7 +4,7 @@ import { chatOpen } from '#lib/server/chat.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
 import { env } from '#lib/server/env.ts';
-import { cancel, confirmComing, decide, getInvitation, join, joinBlocker, leave, participantsOf, voteAttendance } from '#lib/server/invitations.ts';
+import { antrean, cancel, confirmComing, decide, getInvitation, join, joinBlocker, leave, participantsOf, perluAman, voteAttendance, wait } from '#lib/server/invitations.ts';
 import { googleReady } from '#lib/server/google.ts';
 import { enforceNoShow } from '#lib/server/moderation.ts';
 import { allow } from '#lib/server/ratelimit.ts';
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (u && !dalam && (await blockedIds(u.id)).has(inv.raw.hostId)) error(404, 'Tidak ditemukan');
 	const base = { origin: env.origin, minUsia: inv.category.minAge, peta: { style: c.map.styleUrl }, bolehFoto: c.map.allowPhotos, google: !!u && !inv.card.place.foto.length && (await googleReady()) };
 	// Tautan yang dibagikan bisa dibuka siapa saja, tetapi pengunjung hanya melihat seperlunya.
-	if (!u) return { ...base, tamu: true as const, a: { ...inv.card, hostGender: null, host: { ...inv.card.host, id: '', bio: '', city: '', avatar: null } }, peserta: [], menunggu: [], me: null, halangan: null, chat: false, suara: {} as Record<string, boolean> };
+	if (!u) return { ...base, tamu: true as const, a: { ...inv.card, hostGender: null, host: { ...inv.card.host, id: '', bio: '', city: '', avatar: null } }, peserta: [], menunggu: [], me: null, tunggu: null, bolehTunggu: false, aman: false, halangan: null, chat: false, suara: {} as Record<string, boolean> };
 	const isHost = inv.raw.hostId === u.id, shown = ps.filter((p) => p.status === 'joined' || (isHost && p.status === 'pending'));
 	const pu = await publicUsers(shown.map((p) => p.userId));
 	const votes = dalam ? await db.select().from(t.attendanceVotes).where(and(eq(t.attendanceVotes.invitationId, inv.raw.id), eq(t.attendanceVotes.voterId, u.id))) : [];
@@ -31,7 +31,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		peserta: ps.filter((p) => p.status === 'joined').map((p) => ({ u: pu.get(p.userId)!, isHost: p.isHost, sampai: dalam && !!p.arrivedAt, jadi: dalam && !!p.confirmedAt })),
 		menunggu: ps.filter((p) => isHost && p.status === 'pending').map((p) => pu.get(p.userId)!),
 		me: me ? { status: me.status, isHost, confirmed: !!me.confirmedAt, attendance: me.attendance } : null,
-		halangan: me?.status === 'joined' || me?.status === 'pending' ? null : joinBlocker(u, inv.raw, inv.category, await identitiesOf(u.id), c),
+		tunggu: me?.status === 'waiting' ? { ke: antrean(ps).findIndex((p) => p.userId === u.id) + 1, sampai: me.offeredUntil && me.offeredUntil > new Date() ? me.offeredUntil : null } : isHost && ps.some((p) => p.status === 'waiting') ? { ke: 0, sampai: null, jumlah: antrean(ps).length } : null,
+		bolehTunggu: c.invite.waitlist && inv.raw.startsAt > new Date(), aman: perluAman(inv.raw, me),
+		halangan: me?.status === 'joined' || me?.status === 'pending' || me?.status === 'waiting' ? null : joinBlocker(u, inv.raw, inv.category, await identitiesOf(u.id), c),
 		chat: dalam && chatOpen(inv.raw, c.safety.chatCloseHours), suara: Object.fromEntries(votes.map((v) => [v.targetId, v.present])) as Record<string, boolean>
 	};
 };
@@ -42,6 +44,11 @@ export const actions: Actions = {
 		if (!allow(`gabung:${u.id}`, 20, 600)) return bad('Terlalu sering mencoba. Tunggu beberapa menit.');
 		const r = await join(u, params.code, await getConfig());
 		return r.ok ? { ok: r.status } : bad(r.message, r.fix);
+	},
+	tunggu: async ({ params, locals }) => {
+		if (!allow(`gabung:${locals.user!.id}`, 20, 600)) return bad('Terlalu sering mencoba. Tunggu beberapa menit.');
+		const r = await wait(locals.user!, params.code, await getConfig());
+		return r.ok ? { ok: 'tunggu' } : bad(r.message, r.fix);
 	},
 	keluar: async ({ params, locals }) => { const r = await leave(locals.user!, params.code); return r.ok ? { ok: 'keluar' } : bad(r.message); },
 	putuskan: async ({ params, locals, request }) => {

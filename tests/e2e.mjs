@@ -1,36 +1,8 @@
 // Uji ujung ke ujung pada hasil build: npm run build && npm run e2e
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
 import WebSocket from 'ws';
 import sharp from 'sharp';
-import { besok, browser, daftar, detik, log, masuk, ember, mulai, orang, ORIGIN, selesai, sql, surat } from './bantu.mjs';
-
-const FOTO = process.env.E2E_FOTO; if (FOTO) mkdirSync(FOTO, { recursive: true });
-const foto = async (p, n, full = false) => { if (FOTO) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTO}/${n}.png`, fullPage: full }); } };
-let gagal = 0, lulus = 0;
-const uji = async (nama, f) => { try { await f(); lulus++; console.log('  ✓', nama); } catch (e) { gagal++; console.log('  ✗', nama, '\n     ', String(e.message).split('\n').slice(0, 6).join('\n      ')); } };
-const api = (p, path, o = {}) => p.request.fetch(ORIGIN + path, { headers: { origin: ORIGIN, ...(o.headers ?? {}) }, maxRedirects: 0, ...o, ...(o.headers ? { headers: { origin: ORIGIN, ...o.headers } } : {}) });
-const aksi = (p, path, form) => api(p, path, { method: 'POST', multipart: Object.keys(form).length ? form : { _: '1' }, headers: { accept: 'application/json', 'x-sveltekit-action': 'true' } });
-const id = async (email) => (await sql`select id from users where email = ${email}`)[0]?.id;
-const totp = (s, d = 0) => { let b = ''; for (const c of s) b += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'); const k = Buffer.from(b.match(/.{8}/g).map((x) => parseInt(x, 2))), m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + d)); const h = createHmac('sha1', k).update(m).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
-const tunggu = async (f, ms = 8000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('Terlalu lama menunggu: ' + f); await new Promise((r) => setTimeout(r, 200)); } };
-let n = 0;
-/** Akun lengkap dengan Google dan LinkedIn bernama sama. */
-async function akun(nama, email, o = {}) {
-	const p = await orang(o.ctx);
-	await masuk(p, 'google', nama, email);
-	await daftar(p, { nomor: `08120000${String(1000 + n++)}`, gender: o.gender ?? 'cowok' });
-	if (o.linkedin !== false) await masuk(p, 'linkedin', o.linkedin ?? nama, email);
-	return p;
-}
-async function buat(p, o = {}) {
-	const kafe = (await (await api(p, '/api/kafe?q=' + encodeURIComponent(o.q ?? 'kenangan tebet'))).json()).kafe[0].id;
-	const r = await (await aksi(p, '/buat', { kafe, kategori: 'ngopi', tanggal: o.tanggal ?? besok(), mulai: o.mulai ?? '14:00', selesai: o.selesai ?? '15:00', audience: o.audience ?? 'bebas', guests: String(o.guests ?? 1), tag: 'santai', description: o.description ?? 'Temenin ngopi santai.', ...(o.setujui ? { setujui: 'on' } : {}), ...(o.ulang ? { ulang: 'on' } : {}) })).json();
-	return r.type === 'redirect' ? r.location.split('/')[2] : r;
-}
-const pesan = async (r) => { const j = await r.json(); return j.type === 'failure' ? (JSON.parse(j.data).find((x) => typeof x === 'string' && x.length > 12) ?? j.data) : j.type; };
-const lewat = (code) => sql`update invitations set starts_at = now() - interval '3 hours', ends_at = now() - interval '2 hours' where code = ${code}`;
+import { aksi, akun, api, besok, buat, daftar, detik, ember, foto, id, lapor, lewat, log, masuk, mulai, orang, ORIGIN, pesan, skor, sql, surat, totp, tunggu, tutup, uji } from './bantu.mjs';
 
 try {
 	await mulai();
@@ -131,7 +103,6 @@ try {
 	});
 
 	console.log('Laporan dan admin');
-	const lapor = (p, uid, kategori, kode) => api(p, '/api/lapor', { method: 'POST', data: { userId: uid, kategori, detail: 'uji', kode } });
 	await uji('laporan berat dari orang asing tidak menjatuhkan akun', async () => { await lapor(dewi, await id('raka@contoh.test'), 'pelecehan'); assert.equal((await sql`select status from users where email = 'raka@contoh.test'`)[0].status, 'active'); });
 	await uji('laporan berat dari teman seajakan menangguhkan dan membatalkan ajakannya', async () => { await lapor(sari, await id('raka@contoh.test'), 'uang', duo); assert.equal((await sql`select status from users where email = 'raka@contoh.test'`)[0].status, 'suspended'); assert.equal((await sql`select status from invitations where code = ${grup}`)[0].status, 'cancelled'); });
 	await uji('blokir membuat orang tidak terlihat', async () => { await aksi(sari, `/u/${await id('tono@contoh.test')}?/blokir`, {}); assert.equal((await api(tono, `/u/${await id('sari@contoh.test')}`)).status(), 404); });
@@ -193,6 +164,7 @@ try {
 		await bos.goto(ORIGIN + '/admin/tempat?saring=foto'); await foto(bos, 'a-foto', true); await bos.click('button:has-text("Setujui")'); await bos.waitForSelector('text=Foto disetujui'); assert.equal((await api(tamu, url)).status(), 200);
 		await sari.goto(`${ORIGIN}/a/${kode}`); await sari.waitForSelector('.strip img'); await foto(sari, 'foto-sendiri'); await bos.goto(`${ORIGIN}/admin/tempat/${kafe}`); await foto(bos, 'a-tempat-satu', true); await bos.click('button:has-text("Hapus")'); await bos.waitForSelector('text=Foto dihapus'); assert.equal((await api(tamu, url)).status(), 404);
 	});
+
 	await uji('semua halaman admin dan pengguna terbuka tanpa galat', async () => {
 		for (const x of ['', '/ajakan', '/kategori', '/notifikasi', '/donasi', '/peran', '/log']) { const r = await bos.goto(`${ORIGIN}/admin${x}`); assert.equal(r.status(), 200, x); await foto(bos, 'a' + x.replace('/', '-') + (x ? '' : '-awal'), true); }
 		await foto(dewi, 'u-setuju', true); await dewi.goto(ORIGIN); await dewi.click('text=Aku setuju');
@@ -203,6 +175,5 @@ try {
 	await uji('akun yang ditutup tidak bisa daftar lagi dengan email atau nomor yang sama', async () => { await aksi(bos, `/admin/pengguna/${await id('tono@contoh.test')}?/sanksi`, { jenis: 'close', alasan: 'Uji penutupan akun' }); const p = await orang(); await masuk(p, 'google', 'Tono Wijaya', 'tono@contoh.test'); assert.match(p.url(), /ditolak/); });
 	await uji('tidak ada galat JavaScript di browser', async () => assert.deepEqual([raka, sari, bima, dewi, tono, bos].flatMap((p) => p.galat), []));
 	await uji('tidak ada galat server', async () => assert.deepEqual(log.split('\n').filter((l) => /error|gagal|Error/i.test(l) && !/Email gagal|Mailketing/.test(l)), []));
-} catch (e) { gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
-console.log(`\n${lulus} lulus, ${gagal} gagal`);
-selesai(); await sql.end(); await browser.close(); process.exit(gagal ? 1 : 0);
+} catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
+await tutup();

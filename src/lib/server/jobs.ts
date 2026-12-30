@@ -2,7 +2,9 @@ import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import { purgeSessions } from './auth.ts';
 import { getConfig } from './config.ts';
 import { db, t } from './db/index.ts';
-import { completeInvitation, memberIds, waktu } from './invitations.ts';
+import { alertAreas } from './area.ts';
+import { completeInvitation, memberIds, sweepWaitlist, waktu } from './invitations.ts';
+import { askSafe } from './safe.ts';
 import { deliver, notify } from './notify.ts';
 import { boss, type Deliver } from './queue.ts';
 import { migrateToR2, purgePhotos } from './storage.ts';
@@ -31,6 +33,9 @@ export async function tick() {
 		const ended = await db.select().from(t.invitations).where(and(eq(t.invitations.status, 'open'), lt(t.invitations.endsAt, now))).limit(100);
 		for (const i of ended) await completeInvitation(i, c);
 	});
+	await step('tunggu', sweepWaitlist);
+	await step('area', () => alertAreas(c));
+	await step('aman', () => askSafe(c));
 	await step('pulih', () => db.update(t.users).set({ status: 'active', restrictedUntil: null, statusReason: null }).where(and(eq(t.users.status, 'restricted'), lt(t.users.restrictedUntil, now))));
 	await step('r2', () => migrateToR2());
 }

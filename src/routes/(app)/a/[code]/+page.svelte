@@ -10,7 +10,7 @@
 	import Peta from '#lib/ui/Peta.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
 	import { AUDIENCE, TAGS, type Tag } from '#lib/shared/rules.ts';
-	import { hariLengkap, hariRelatif, rentang } from '#lib/shared/time.ts';
+	import { hariLengkap, hariRelatif, jam, rentang } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	const a = $derived(data.a), url = $derived(`${data.origin}/a/${a.code}`);
 	let lapor = $state(false), batal = $state(false), siap = $state(false), tersalin = $state(false);
@@ -80,6 +80,7 @@
 	</div>
 
 	<aside class="aksi">
+		{#if data.aman}<a class="btn utama penuh" href="/a/{a.code}/pulang"><Icon n="perisai" />Sudah pulang aman?</a>{/if}
 		{#if form?.message}<p class="pesan salah" role="alert">{form.message}{#if form.fix} <a href="/akun">Hubungkan akun</a>{/if}</p>{/if}
 		{#if data.tamu}
 			{#if buka && a.left}<a class="btn utama penuh" href="/masuk?next={encodeURIComponent(page.url.pathname)}">Masuk untuk gabung</a><p class="mini redup tengah">Gratis. Khusus {data.minUsia} tahun ke atas.</p>
@@ -89,12 +90,18 @@
 			{#if buka && !data.me.isHost}
 				<div class="baris">{#if !data.me.confirmed && !mulai}<form method="POST" action="?/jadi" {@attach enhance()} class="mulur"><button class="btn penuh">Jadi datang</button></form>{/if}<button class="btn mulur bahaya" onclick={() => (batal = true)}>Batal datang</button></div>
 				<p class="mini tengah" style="color:var(--hijau);font-weight:700">Kamu sudah gabung. Kami ingatkan sebelum mulai.</p>
-			{:else if buka}<p class="mini redup tengah">Tempat dan jam terkunci. Untuk mengubahnya, batalkan lalu buat ajakan baru.</p>
+			{:else if buka}{#if data.tunggu && 'jumlah' in data.tunggu}<p class="mini tengah"><b>{data.tunggu.jumlah} orang di daftar tunggu.</b></p>{/if}<p class="mini redup tengah">Tempat dan jam terkunci. Untuk mengubahnya, batalkan lalu buat ajakan baru.</p>
 			{:else if a.status === 'completed'}<a class="btn utama penuh" href="/buat?dari={a.code}"><Icon n="ulang" />Ngopi lagi di sini</a>{/if}
+		{:else if data.me?.status === 'waiting' && data.tunggu?.sampai}
+			<p class="pesan oke"><b>Tempatnya terbuka untukmu.</b> Ambil sebelum pukul {jam(data.tunggu.sampai)}, setelah itu ditawarkan ke orang berikutnya.</p>
+			<button class="btn utama penuh" onclick={() => (siap = true)}>Ambil tempat</button><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Lewati</button></form>
+		{:else if data.me?.status === 'waiting'}
+			<p class="pesan">Kamu nomor {data.tunggu?.ke} di daftar tunggu. Kalau ada yang batal, kami kabari dan tempatnya ditahan sebentar untukmu.</p><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Keluar dari daftar tunggu</button></form>
 		{:else if data.me?.status === 'pending'}
 			<p class="pesan">Menunggu persetujuan host. Kamu dapat kabar begitu dijawab.</p><form method="POST" action="?/keluar" {@attach enhance()}><button class="btn penuh">Tarik permintaan</button></form>
 		{:else if data.halangan}
 			<p class="pesan awas">{data.halangan.message}</p>{#if data.halangan.fix}<a class="btn utama penuh" href="/akun">Hubungkan akun</a>{/if}
+		{:else if !a.left && data.bolehTunggu}<form method="POST" action="?/tunggu" {@attach enhance()}><button class="btn utama penuh">Masuk daftar tunggu</button></form><p class="mini redup tengah">Sudah penuh. Kalau ada yang batal, kamu ditawari sesuai urutan.</p>
 		{:else if !a.left}<button class="btn penuh" disabled>Sudah penuh</button>
 		{:else}
 			<button class="btn utama penuh" onclick={() => (siap = true)}>{a.needsApproval ? 'Minta gabung' : 'Gabung ajakan ini'}</button>

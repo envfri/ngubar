@@ -1,9 +1,13 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import type { Config } from '../shared/config.ts';
 import { audit } from './audit.ts';
 import { db, t } from './db/index.ts';
 import { notify } from './notify.ts';
 import { deleteFile, saveImage } from './storage.ts';
 
+/** Syarat SQL: kafe berada di dalam salah satu kota yang dibuka. */
+export const openCity = (c: Config) =>
+	sql`(${sql.join(c.map.cities.map((k) => sql`ST_DWithin(${t.places.geog}, ST_SetSRID(ST_MakePoint(${k.lng}, ${k.lat}), 4326)::geography, ${k.radiusKm * 1000})`), sql` or `)})`;
 export const MAKS_FOTO = 6;
 /** Alamat foto yang sudah disetujui, per kafe. */
 export async function placePhotos(ids: string[]): Promise<Map<string, string[]>> {

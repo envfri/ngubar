@@ -4,6 +4,7 @@
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Gender from '#lib/ui/Gender.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import KabariAku from '#lib/ui/KabariAku.svelte';
 	import Peta from '#lib/ui/Peta.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
 	import { AUDIENCE, jarakKm, TAGS, teksJarak, type Tag } from '#lib/shared/rules.ts';
@@ -18,10 +19,13 @@
 		const q = cari.trim().toLowerCase(), d = wibDate(a.startsAt);
 		return (!q || `${a.place.name} ${a.place.area} ${a.place.city} ${a.description}`.toLowerCase().includes(q)) && (kapan === 'semua' || (kapan === 'hari' ? d === now : d === besok))
 			&& (siapa === 'semua' || a.audience === siapa) && (!dekat || (a.km !== null && a.km <= data.peta.radius));
-	}).sort((a, b) => (dekat && a.km !== null && b.km !== null ? a.km - b.km : +a.startsAt - +b.startsAt)));
-	const titik = $derived(hasil.map((a) => ({ id: a.code, lat: a.place.lat, lng: a.place.lng, label: `${hariRelatif(a.startsAt) === 'Hari ini' ? '' : hariRelatif(a.startsAt) === 'Besok' ? 'Besok ' : ''}${jam(a.startsAt)} · ${a.left} tempat`, aria: `${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, sisa ${a.left} tempat` })));
+	// Yang masih ada tempatnya selalu di atas.
+	}).sort((a, b) => Number(b.left > 0) - Number(a.left > 0) || (dekat && a.km !== null && b.km !== null ? a.km - b.km : +a.startsAt - +b.startsAt)));
+	const titik = $derived(hasil.map((a) => ({ id: a.code, lat: a.place.lat, lng: a.place.lng, redup: !a.left, label: `${hariRelatif(a.startsAt) === 'Hari ini' ? '' : hariRelatif(a.startsAt) === 'Besok' ? 'Besok ' : ''}${jam(a.startsAt)} · ${a.left ? `${a.left} tempat` : 'penuh'}`, aria: `${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, ${a.left ? `sisa ${a.left} tempat` : 'penuh'}` })));
 	const terpilih = $derived(hasil.find((a) => a.code === pilih) ?? hasil[0]);
 	$effect(() => { if (terpilih && terpilih.code !== pilih) pilih = terpilih.code; });
+	const buka = $derived(hasil.filter((a) => a.left).length), judul = $derived(buka ? `${buka} ajakan terbuka` : hasil.length ? 'Semua ajakan penuh' : 'Belum ada ajakan');
+	let kabari = $state(false);
 	const saring = $derived(cari || kapan !== 'semua' || siapa !== 'semua' || dekat);
 
 	function lokasi(lalu?: () => void) {
@@ -45,7 +49,7 @@
 	<div class="baris antara" style="align-items:flex-start">
 		{#if a.place.foto[0]}<img class="thumb" src={a.place.foto[0]} alt="Suasana {a.place.name}" width="56" height="56" loading="lazy" />{/if}
 		<div class="mulur"><h2 class="nama">{a.place.name}</h2><p class="kecil redup" style="font-weight:600">{a.place.area}{a.km !== null ? ` · ${teksJarak(a.km)} dari kamu` : a.place.city ? `, ${a.place.city}` : ''}</p></div>
-		<span class="tanda kuning">{a.left} tempat</span>
+		<span class={['tanda', { kuning: a.left > 0 }]}>{a.left ? `${a.left} tempat` : 'Penuh'}</span>
 	</div>
 	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
 	<p class="ket">{a.description || TAGS[a.tag as Tag]}</p>
@@ -62,6 +66,7 @@
 				<a class="akun" href="/akun" aria-label="Akun saya">{#if data.saya}<Avatar u={data.saya} s={48} />{/if}</a>
 			</div>
 			<div class="geser">
+				{#if data.kabari}<button class={['chip', 'lonceng', { nyala: data.area > 0 }]} onclick={() => (kabari = true)}><Icon n="lonceng" s={16} fill={data.area ? 'var(--kuning)' : 'none'} />{data.area ? `${data.area} area` : 'Kabari aku'}</button>{/if}
 				<button class="chip" aria-pressed={kapan === 'hari'} onclick={() => (kapan = kapan === 'hari' ? 'semua' : 'hari')}>Hari ini</button>
 				<button class="chip" aria-pressed={kapan === 'besok'} onclick={() => (kapan = kapan === 'besok' ? 'semua' : 'besok')}>Besok</button>
 				<button class="chip" aria-pressed={dekat} onclick={toggleDekat}>&lt; {data.peta.radius} km</button>
@@ -73,12 +78,12 @@
 		</div>
 		<div class="list">
 			{#if data.baru}<div class="pesan oke">Selamat datang! Pilih ajakan di peta, atau <a href="/buat">buat ajakanmu sendiri</a>. Baca dulu <a href="/legal/tips-aman">Tips Aman</a>.</div>{/if}
-			<p class="hitung"><b>{hasil.length ? `${hasil.length} ajakan terbuka` : 'Belum ada ajakan'}</b></p>
+			<p class="hitung"><b>{judul}</b></p>
 			{#each hasil as a (a.code)}
 				<a class={['kotak item', { aktif: a.code === pilih }]} href="/a/{a.code}" onmouseenter={() => (pilih = a.code)} onfocus={() => (pilih = a.code)}>{@render kartu(a, false)}</a>
 			{:else}
 				<div class="putus tumpuk"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : 'Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.'}</p>
-					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{/if}</div>
+					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku kalau ada</button>{/if}{/if}</div>
 			{/each}
 		</div>
 	</section>
@@ -91,16 +96,17 @@
 	</section>
 	<section class="lembar" aria-label="Ajakan terpilih">
 		{#if terpilih}
-			<div class="baris antara"><b>{hasil.length} ajakan terbuka</b><button class="teks" style="padding:0" onclick={() => (mode = 'daftar')}>Lihat daftar</button></div>
+			<div class="baris antara"><b>{judul}</b><button class="teks" style="padding:0" onclick={() => (mode = 'daftar')}>Lihat daftar</button></div>
 			<div class="kotak angkat tumpuk" style="gap:10px;padding:14px">{@render kartu(terpilih, true)}
-				<div class="baris"><a class="btn utama mulur" href="/a/{terpilih.code}">{terpilih.host.id === data.saya?.id ? 'Lihat ajakanmu' : 'Lihat & gabung'}</a><a class="ikon" style="height:48px;width:48px" href="/a/{terpilih.code}/bagikan" aria-label="Bagikan ajakan"><Icon n="bagi" /></a></div></div>
+				<div class="baris"><a class="btn utama mulur" href="/a/{terpilih.code}">{terpilih.host.id === data.saya?.id ? 'Lihat ajakanmu' : terpilih.left ? 'Lihat & gabung' : 'Lihat ajakan'}</a><a class="ikon" style="height:48px;width:48px" href="/a/{terpilih.code}/bagikan" aria-label="Bagikan ajakan"><Icon n="bagi" /></a></div></div>
 		{:else}
 			<b>{saring ? 'Tidak ada yang cocok' : 'Belum ada ajakan di sini'}</b>
 			<p class="kecil">{saring ? 'Coba longgarkan saringannya.' : 'Jadilah yang pertama membuka ajakan.'}</p>
-			{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{/if}
+			{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<div class="baris">{#if data.kabari}<button class="btn mulur" onclick={() => (kabari = true)}>Kabari aku</button>{/if}<a class="btn utama mulur" href="/buat">Buat ajakan</a></div>{/if}
 		{/if}
 	</section>
 </div>
+{#if data.kabari}<KabariAku bind:buka={kabari} />{/if}
 
 <style>
 	.layar { flex: 1; position: relative; display: flex; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-bottom)); }
@@ -115,6 +121,7 @@
 	.petak { position: absolute; inset: 0; }
 	.alat { position: absolute; right: 16px; top: calc(136px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; } .zum { display: none; font-size: 20px; font-weight: 800; }
 	.lembar { position: absolute; inset: auto 0 0; z-index: 6; background: var(--latar); border-top: var(--b); border-radius: 24px 24px 0 0; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+	.lonceng.nyala { background: #fff3d6; }
 	.thumb { width: 56px; height: 56px; object-fit: cover; border: var(--b); border-radius: 12px; flex: none; }
 	.nama { font-size: 17px; line-height: 1.25; } .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; font-weight: 700; } .meta span { display: flex; align-items: center; gap: 6px; }
 	.ket { font-size: 14.5px; line-height: 1.45; } .host { padding-top: 10px; border-top: 1.5px dashed #b9c2ba; line-height: 1.35; }

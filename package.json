@@ -18,7 +18,7 @@
 		"db:migrate": "node scripts/migrate.mjs",
 		"db:kafe": "node scripts/impor-kafe.mjs",
 		"prepare": "svelte-kit sync || echo ''",
-		"e2e": "node tests/e2e.mjs",
+		"e2e": "node tests/semua.mjs",
 		"cadangkan": "node scripts/cadangkan.mjs",
 		"pulihkan": "node scripts/pulihkan.mjs",
 		"reset-2fa": "node scripts/reset-2fa.mjs"

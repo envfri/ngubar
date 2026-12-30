@@ -15,7 +15,7 @@ import { disconnect } from './ws.ts';
 async function interacted(reporter: string, reported: string) {
 	const r = await db.execute(sql`select 1 from participants x
 		join participants y using (invitation_id) join invitations i on i.id = x.invitation_id
-		where x.user_id = ${reporter} and y.user_id = ${reported} and x.status in ('joined','left','removed') and y.status in ('joined','left','removed')
+		where x.user_id = ${reporter} and y.user_id = ${reported} and x.ever_joined and y.ever_joined
 		and ((x.status = 'joined' and y.status = 'joined' and i.starts_at < now() and i.status in ('open','completed'))
 			or exists (select 1 from messages m where m.invitation_id = i.id and m.user_id = y.user_id)) limit 1`);
 	return r.length > 0;
@@ -67,8 +67,8 @@ export async function sanction(by: User | null, u: User, kind: keyof typeof JUDU
 		const open = await db.select().from(t.invitations).where(and(eq(t.invitations.hostId, u.id), eq(t.invitations.status, 'open'), gt(t.invitations.endsAt, new Date())));
 		for (const i of open) await cancel(i, 'Host tidak bisa melanjutkan ajakan ini.');
 		const joined = await db.select({ id: t.invitations.id }).from(t.participants).innerJoin(t.invitations, eq(t.invitations.id, t.participants.invitationId))
-			.where(and(eq(t.participants.userId, u.id), inArray(t.participants.status, ['joined', 'pending']), eq(t.participants.isHost, false), eq(t.invitations.status, 'open')));
-		if (joined.length) await db.update(t.participants).set({ status: 'removed' }).where(and(eq(t.participants.userId, u.id), inArray(t.participants.invitationId, joined.map((j) => j.id))));
+			.where(and(eq(t.participants.userId, u.id), inArray(t.participants.status, ['joined', 'pending', 'waiting']), eq(t.participants.isHost, false), eq(t.invitations.status, 'open')));
+		if (joined.length) await db.update(t.participants).set({ status: 'removed', offeredUntil: null }).where(and(eq(t.participants.userId, u.id), inArray(t.participants.invitationId, joined.map((j) => j.id))));
 	}
 	if (kind !== 'close') await notify([u.id], 'sanksi', { url: '/akun', vars: { tindakan: JUDUL[kind], alasan: reason || 'Kamu bisa membuat dan mengikuti ajakan lagi.' } });
 }

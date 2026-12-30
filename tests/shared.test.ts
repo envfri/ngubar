@@ -1,4 +1,6 @@
+import { baris, lebar } from '../src/lib/shared/teks.ts';
 import { describe, expect, it } from 'vitest';
+import { stempel, tingkat } from '../src/lib/shared/stempel.ts';
 import { namaCocok, namaPublik, inisial } from '../src/lib/shared/names.ts';
 import { periksaPesan, samarkan } from '../src/lib/shared/filter.ts';
 import { cekAjakan, limitsFor, normalNomor, teksJarak } from '../src/lib/shared/rules.ts';
@@ -66,4 +68,12 @@ describe('konfigurasi', () => {
 
 describe('markdown', () => {
 	it('aman dari HTML', () => expect(markdown('# A\n\n<script>x</script> **b** [c](javascript:x) [d](/aturan)')).toBe('<h2>A</h2>\n<p>&lt;script&gt;x&lt;/script&gt; <strong>b</strong> [c](javascript:x) <a href="/aturan">d</a></p>'));
+});
+
+describe('stempel paspor', () => {
+	const c = { place: 'Kopi Uji - Cabang Tebet', area: 'Tebet', last: '2026-12-30T10:00:00Z', n: 2 };
+	it('tetap sama untuk kafe yang sama dan memakai nama tanpa cabang', () => { expect(stempel(c)).toBe(stempel({ ...c })); expect(stempel(c)).toContain('KOPI UJI'); expect(stempel(c)).not.toContain('CABANG'); expect(stempel(c)).toContain('30 DES 2026 · 2×'); });
+	it('nama kafe tidak bisa menyisipkan HTML', () => { const s = stempel({ ...c, place: '<img src=x>', area: '"><script>' }); expect(s).not.toMatch(/<img|<script/i); });
+	it('nama panjang dipotong tanpa menyisakan baris kosong', () => { for (const x of ['FORE COFFEE CIPETERAYASELATANJAKARTA', 'KOPI KENANGAN RUKO TEBET BARAT DALAM RAYA']) { const b = baris(x, 19, 158, 2); expect(b.length).toBe(2); expect(b[1].length).toBeGreaterThan(4); expect(b[1].endsWith('…')).toBe(true); expect(lebar(b[1], 19)).toBeLessThanOrEqual(158); } });
+	it('tingkat naik sesuai jumlah kafe', () => { expect(tingkat(0).kini).toBeNull(); expect(tingkat(1).kini?.nama).toBe('Tamu pertama'); expect(tingkat(4).nanti?.n).toBe(5); expect(tingkat(99).nanti).toBeNull(); });
 });

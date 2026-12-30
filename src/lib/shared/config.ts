@@ -33,6 +33,8 @@ export const configSchema = z.object({
 		latest: jamStr.default('21:00'),
 		maxActivePerHost: int(1, 20).default(2),
 		maxDaysAhead: int(1, 180).default(30),
+		waitlist: z.boolean().default(true),
+		waitOfferMinutes: int(5, 720).default(30),
 		sameGenderOnly: z.boolean().default(false)
 	}).prefault({}),
 	safety: strict({
@@ -43,13 +45,17 @@ export const configSchema = z.object({
 		noShowRestrictDays: int(1, 90).default(14),
 		autoHideReports: int(1, 20).default(2),
 		suspendOnSevere: z.boolean().default(true),
-		chatCloseHours: int(1, 168).default(24)
+		chatCloseHours: int(1, 168).default(24),
+		safeCheck: z.boolean().default(true),
+		safeCheckMinutes: int(0, 720).default(60)
 	}).prefault({}),
 	notify: strict({
 		push: z.boolean().default(true),
 		email: z.boolean().default(true),
 		reminderHours: int(1, 24).default(2),
 		confirmHours: int(3, 72).default(24),
+		areaAlerts: z.boolean().default(true),
+		areaPerDay: int(1, 20).default(3),
 		emailFromName: z.string().trim().max(60).default('NGUBAR'),
 		emailFrom: z.string().trim().max(120).default('')
 	}).prefault({}),

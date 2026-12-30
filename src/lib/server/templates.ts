@@ -16,6 +16,11 @@ export const TEMPLATES = {
 	'nama-ditolak': { label: 'Nama akun belum cocok', email: true, title: 'Nama akunmu belum cocok', body: 'Samakan nama di Google dan LinkedIn, lalu masuk lagi supaya kami periksa ulang.' },
 	sanksi: { label: 'Tindakan pada akun', email: true, title: '{tindakan}', body: '{alasan}' },
 	kafe: { label: 'Usulan kafe disetujui', email: false, title: '{kafe} sudah ada di peta', body: 'Usulanmu disetujui. Kamu bisa membuat ajakan di sana.' },
+	area: { label: 'Kabari aku: ajakan baru di area', email: false, title: 'Ajakan baru di {area}', body: '{orang} ngopi di {kafe}, {waktu}. Gabung sebelum penuh.' },
+	'tempat-kosong': { label: 'Daftar tunggu: tempat terbuka', email: true, title: 'Tempatnya terbuka untukmu', body: 'Ada yang batal di {kafe}, {waktu}. Ambil sebelum pukul {batas}.' },
+	'tunggu-lewat': { label: 'Daftar tunggu: tawaran lewat', email: false, title: 'Tawarannya sudah lewat', body: 'Tempat di {kafe}, {waktu} ditawarkan ke orang berikutnya.' },
+	pulang: { label: 'Sudah pulang aman?', email: false, title: 'Sudah pulang aman?', body: 'Dari ngopi di {kafe}. Jawab sekali ketuk.' },
+	'admin-aman': { label: 'Untuk moderator: ada yang butuh bantuan', email: true, title: 'Butuh bantuan: {orang}', body: '{orang} menjawab belum aman setelah ngopi di {kafe}. Segera hubungi.' },
 	'foto-kafe': { label: 'Foto kafe disetujui', email: false, title: 'Fotomu tampil di {kafe}', body: 'Terima kasih! Orang lain sekarang bisa melihat tempatnya sebelum datang.' },
 	admin: { label: 'Untuk moderator: laporan baru', email: true, title: 'Laporan baru: {kategori}', body: '{orang} dilaporkan. Buka antrean moderasi.' }
 } as const;

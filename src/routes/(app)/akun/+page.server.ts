@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { and, desc, eq, gt, ne } from 'drizzle-orm';
 import { endAllSessions, endSession } from '#lib/server/auth.ts';
 import { audit } from '#lib/server/audit.ts';
+import { myAreas } from '#lib/server/area.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
 import { cancel, leave } from '#lib/server/invitations.ts';
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const sanksi = await db.select().from(t.sanctions).where(and(eq(t.sanctions.userId, u.id), ne(t.sanctions.kind, 'restore'), gt(t.sanctions.createdAt, new Date(Date.now() - 180 * 864e5)))).orderBy(desc(t.sanctions.id)).limit(5);
 	return {
 		akun: { nama: u.fullName, email: u.email, nomor: u.phone, bio: u.bio, kota: u.city, push: u.pushOn, surel: u.emailOn }, ids: ids.map((i) => ({ p: i.provider, nama: i.name })), google: await providerReady('google'), linkedin: await providerReady('linkedin'), perluCocok: c.account.namesMustMatch,
-		vapid: await vapidPublic(), kanal: { push: c.notify.push, email: c.notify.email }, kontak: c.site.contactEmail, blokir: [...(await publicUsers(blok.map((b) => b.id))).values()].map((p) => ({ id: p.id, nama: p.nama })),
+		kabari: c.notify.areaAlerts, area: (await myAreas(u.id)).length, vapid: await vapidPublic(), kanal: { push: c.notify.push, email: c.notify.email }, kontak: c.site.contactEmail, blokir: [...(await publicUsers(blok.map((b) => b.id))).values()].map((p) => ({ id: p.id, nama: p.nama })),
 		sanksi: sanksi.map((s) => ({ id: s.id, kind: s.kind, reason: s.reason, at: s.createdAt })), galat: url.searchParams.get('galat'), tertaut: url.searchParams.has('tertaut')
 	};
 };
