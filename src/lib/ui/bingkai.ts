@@ -1,7 +1,7 @@
 import { stempelKafe, tanpaCabang } from '../shared/stempel.ts';
 
 /** Bingkai foto NGUBAR. Semuanya digambar di perangkat pengguna; foto tidak pernah dikirim ke server. */
-export const UKURAN = { story: { label: 'Story', h: 1920 }, feed: { label: 'Feed', h: 1350 }, kotak: { label: 'Kotak', h: 1080 } } as const;
+export const UKURAN = { story: { label: 'Story', h: 1920 }, feed: { label: 'Post', h: 1350 }, kotak: { label: 'Post kotak', h: 1080 } } as const;
 export const GAYA = { kartu: 'Kartu', polaroid: 'Polaroid', penuh: 'Penuh' } as const;
 export type Ukuran = keyof typeof UKURAN;
 export type Gaya = keyof typeof GAYA;

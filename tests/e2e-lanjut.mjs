@@ -73,23 +73,33 @@ try {
 		const nanti = await buat(raka, { mulai: '11:00', selesai: '12:00', guests: 2 }); await raka.goto(`${ORIGIN}/a/${nanti}/bingkai`); assert.ok(!raka.url().endsWith('/bingkai'));
 		await gita.goto(`${ORIGIN}/a/${ramai}/bingkai`); assert.ok(!gita.url().endsWith('/bingkai')); assert.equal((await api(await orang(), `/a/${ramai}/bingkai`)).status(), 303);
 		await fajar.goto(`${ORIGIN}/a/${ramai}`); await fajar.click('text=Bagikan foto berbingkai'); await fajar.waitForURL(/bingkai$/); await foto(fajar, 'bingkai-kosong', true);
-		const kirim = []; fajar.on('request', (r) => { if (r.method() !== 'GET') kirim.push(r.url()); });
+		const tombol = (i) => fajar.locator('section[aria-label="Bagikan ke sosmed"] button').nth(i), kirim = []; fajar.on('request', (r) => { if (r.method() !== 'GET') kirim.push(r.url()); });
 		await fajar.setInputFiles('input[type=file]', { name: 'rusak.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('bukan foto') }); await fajar.waitForSelector('text=tidak bisa dibuka');
 		// Kiri merah, kanan biru, dengan lokasi GPS di dalamnya.
 		const merah = await sharp({ create: { width: 1000, height: 900, channels: 3, background: '#d01010' } }).png().toBuffer(), jpg = await sharp({ create: { width: 2000, height: 900, channels: 3, background: '#1010d0' } }).composite([{ input: merah, left: 0, top: 0 }]).withExif({ IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '6/1 14/1 0/1' } }).jpeg().toBuffer();
-		await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fajar.click('text=Simpan foto'); await fajar.waitForSelector('text=Centang dulu');
+		await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await tombol(0).click(); await fajar.waitForSelector('text=Centang dulu');
 		await fajar.check('label:has-text("Semua orang di foto") input'); await fajar.locator('canvas').scrollIntoViewIfNeeded(); await fajar.evaluate(() => scrollTo(0, 0)); const k = await fajar.locator('canvas').boundingBox(); await fajar.mouse.move(k.x + 60, k.y + 200); await fajar.mouse.down(); await fajar.mouse.move(k.x + 900, k.y + 200, { steps: 4 }); await fajar.mouse.up();
-		for (const [g, u, h] of [['Kartu', 'Story', 1920], ['Polaroid', 'Feed', 1350], ['Penuh', 'Kotak', 1080]]) {
-			await fajar.click(`.chip:text-is("${g}")`); await fajar.click(`.chip:text-is("${u}")`); const [d] = await Promise.all([fajar.waitForEvent('download'), fajar.click('text=Simpan foto')]), b = await sharp(await d.path()), m = await b.metadata();
+		for (const [g, u, h] of [['Kartu', 'Story', 1920], ['Polaroid', 'Post', 1350], ['Penuh', 'Post kotak', 1080]]) {
+			await fajar.click(`.chip:text-is("${g}")`); await fajar.click(`.chip:text-is("${u}")`); const [d] = await Promise.all([fajar.waitForEvent('download'), tombol(u === 'Story' ? 0 : 1).click()]), b = await sharp(await d.path()), m = await b.metadata();
 			assert.deepEqual([m.width, m.height, m.format, !!m.exif], [1080, h, 'jpeg', false]); const [r, , bl] = (await sharp(await d.path()).extract({ left: 540, top: Math.round(h * 0.4), width: 4, height: 4 }).stats()).channels.map((c) => c.mean); assert.ok(r > 150 && bl < 90, `${g}: ${r} ${bl}`); // digeser ke kanan: sisi merah yang terlihat
 		}
 		assert.deepEqual(kirim, []);
 		// Menu berbagi HP ditiru: berkasnya harus ikut, dan membatalkan bukan galat.
-		await fajar.addInitScript(() => { navigator.canShare = () => true; navigator.share = async (d) => { if (window.batal) throw new DOMException('batal', 'AbortError'); window.kiriman = { text: d.text, type: d.files[0].type, size: d.files[0].size, name: d.files[0].name }; }; });
-		await fajar.reload(); await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fajar.click('text=Bagikan ke sosmed'); await fajar.waitForSelector('text=Centang dulu'); assert.equal(await fajar.evaluate(() => window.kiriman), undefined);
-		await fajar.check('label:has-text("Semua orang di foto") input'); await fajar.click('text=Bagikan ke sosmed'); await tunggu(() => fajar.evaluate(() => !!window.kiriman)); const q = await fajar.evaluate(() => window.kiriman); assert.equal(q.type, 'image/jpeg'); assert.ok(q.size > 10000); assert.equal(q.text, 'Ngopi bareng di Kopi Kenangan. #NgopiBareng');
-		await fajar.uncheck('label:has-text("Tampilkan nama kafe") input'); await fajar.click('text=Bagikan ke sosmed'); await tunggu(() => fajar.evaluate(() => window.kiriman.text === 'Ngopi bareng. #NgopiBareng'));
-		await fajar.evaluate(() => { window.batal = true; }); await fajar.click('text=Bagikan ke sosmed'); await fajar.waitForTimeout(400); assert.equal(await fajar.locator('.pesan.salah').count(), 0);
+		await fajar.addInitScript(() => { window.salinan = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.salinan.push(t); } } }); navigator.canShare = () => true; navigator.share = async (d) => { if (window.batal) throw new DOMException('batal', 'AbortError'); const b = await createImageBitmap(d.files[0]); window.kiriman = { type: d.files[0].type, w: b.width, h: b.height }; }; });
+		const terkirim = async (h) => { await tunggu(() => fajar.evaluate((h) => window.kiriman?.h === h, h)); return fajar.evaluate(() => ({ ...window.kiriman, teks: window.salinan.at(-1) })); };
+		await fajar.reload(); await fajar.setInputFiles('input[type=file]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fajar.waitForSelector('text=Ganti foto'); await tombol(0).click(); await fajar.waitForSelector('text=Centang dulu'); assert.equal(await fajar.evaluate(() => window.kiriman), undefined);
+		// Satu ketukan: tombol Post mengirim ukuran post walau pratinjau sedang Story.
+		await fajar.check('label:has-text("Semua orang di foto") input'); await tombol(1).click(); assert.deepEqual(await terkirim(1350), { type: 'image/jpeg', w: 1080, h: 1350, teks: 'Ngopi bareng di Kopi Kenangan. #NgopiBareng' });
+		await fajar.uncheck('label:has-text("Tampilkan nama kafe") input'); await tombol(0).click(); assert.equal((await terkirim(1920)).teks, 'Ngopi bareng. #NgopiBareng'); await foto(fajar, 'sosmed-foto', true);
+		await fajar.evaluate(() => { window.batal = true; }); await tombol(0).click(); await fajar.waitForTimeout(400); assert.equal(await fajar.locator('.pesan.salah').count(), 0);
+	});
+	await uji('kartu undangan dan paspor: Story dan Post, plus tautan langsung ke tiap sosmed', async () => {
+		const kode = await buat(citra, { mulai: '17:00', selesai: '18:00', guests: 2 }); assert.equal(typeof kode, 'string', JSON.stringify(kode));
+		for (const [j, h] of [['story', 1920], ['post', 1350], ['og', 630]]) assert.equal((await sharp(await (await api(gita, `/a/${kode}/kartu?jenis=${j}`)).body()).metadata()).height, h, j);
+		await gita.goto(`${ORIGIN}/a/${kode}/bagikan`); const tautan = `${ORIGIN}/a/${kode}`, href = (n) => gita.locator(`.chip:text-is("${n}")`).getAttribute('href'); await foto(gita, 'sosmed-kartu', true);
+		for (const [n, awal] of [['WhatsApp', 'https://wa.me/'], ['Facebook', 'https://www.facebook.com/sharer/'], ['X', 'https://x.com/intent/post'], ['Threads', 'https://www.threads.net/intent/post'], ['Telegram', 'https://t.me/share/url']]) { const u = await href(n); assert.ok(u.startsWith(awal), u); assert.ok([...new URL(u).searchParams.values()].some((v) => v.includes(tautan)), u); }
+		const [d] = await Promise.all([gita.waitForEvent('download'), gita.locator('section[aria-label="Bagikan ke sosmed"] button').first().click()]); assert.equal((await sharp(await d.path()).metadata()).height, 1920);
+		await fajar.goto(ORIGIN + '/u/' + (await id('fajar@contoh.test')) + '/paspor'); await fajar.locator('section[aria-label="Bagikan ke sosmed"] button').first().click(); await tunggu(() => fajar.evaluate(() => window.kiriman?.h === 1920)); await foto(fajar, 'sosmed-paspor', true);
 	});
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([raka, sari, bos, citra, eka, fajar, gita].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }

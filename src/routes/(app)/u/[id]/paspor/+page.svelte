@@ -1,18 +1,14 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
+	import Sosmed from '#lib/ui/Sosmed.svelte';
+	import { ambilGambar } from '#lib/ui/ambilGambar.ts';
+	import { onMount } from 'svelte';
 	import { stempel, tingkat } from '#lib/shared/stempel.ts';
 	let { data } = $props();
 	const n = $derived(data.caps.length), area = $derived(new Set(data.caps.map((c) => c.area).filter(Boolean)).size), t = $derived(tingkat(n));
-	let info = $state(''), sibuk = $state(false);
-	async function bagi() {
-		sibuk = true; info = '';
-		try {
-			const b = await (await fetch('/paspor-gambar')).blob(), file = new File([b], 'paspor-kafe.png', { type: 'image/png' });
-			if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `Paspor kafeku: ${n} kafe di ${area} area.` });
-			else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); URL.revokeObjectURL(a.href); info = 'Gambarnya terunduh. Tinggal unggah ke Story.'; }
-		} catch (e) { if ((e as Error).name !== 'AbortError') info = 'Belum bisa membagikan. Coba lagi.'; }
-		sibuk = false;
-	}
+	const gambar = ambilGambar((u) => [`/paspor-gambar?jenis=${u}`, `paspor-kafe-${u}.png`]);
+	onMount(() => { if (data.sendiri && data.caps.length) gambar.siapkan(); });
+	const teks = $derived(`Paspor kafeku: ${n} kafe di ${area} area.`);
 </script>
 <svelte:head><title>Paspor kafe {data.u.nama}</title></svelte:head>
 <main class="halaman">
@@ -26,7 +22,7 @@
 		</ul>
 	</section>
 	{#if data.sendiri}
-		{#if n}<button class="btn utama" onclick={bagi} disabled={sibuk}><Icon n="bagi" />{sibuk ? 'Menyiapkan…' : 'Bagikan ke Story'}</button>{#if info}<p class="pesan" role="status">{info}</p>{/if}
+		{#if n}<Sosmed buat={gambar.ambil} salin={() => teks} {teks} />
 		{:else}<p class="putus">Stempel pertamamu muncul setelah ngopi bareng selesai.</p><a class="btn utama" href="/">Cari ajakan</a>{/if}
 	{:else if !n}<p class="putus">Belum ada stempel.</p>{/if}
 	<p class="mini redup">Satu stempel untuk tiap kafe, dari ajakan yang sudah selesai dan ada temannya.</p>

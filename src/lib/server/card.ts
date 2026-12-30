@@ -22,8 +22,18 @@ const I = {
 const ikon = (k: keyof typeof I, x: number, y: number, s: number) =>
 	`<g transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="#13231C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</g>`;
 
-/** Kartu undangan: "story" 1080x1350 untuk dibagikan, "og" 1200x630 untuk pratinjau tautan. */
-export function cardSvg(k: Kartu, kind: 'story' | 'og', site: string): string {
+export type JenisKartu = 'story' | 'post' | 'og';
+const CANGKIR = '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z" fill="#fff"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/>';
+/** Bungkus gambar 1080x1350 menjadi Story 1080x1920. Isinya di tengah, karena bagian atas dan bawah Story tertutup tombol aplikasi. */
+const keStory = (isi: string, site: string) => {
+	const w = lebar(site, 52) + 92, x = 540 - w / 2;
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" font-family="Plus Jakarta Sans"><rect width="1080" height="1920" fill="#1F6F54"/><circle cx="60" cy="200" r="240" fill="#fff" opacity=".07"/><circle cx="1010" cy="1750" r="290" fill="#fff" opacity=".07"/>
+<rect x="${x}" y="196" width="76" height="76" rx="22" fill="#FFB020" stroke="#13231C" stroke-width="5"/><g transform="translate(${x + 13} 208) scale(2.2)" fill="none" stroke="#13231C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${CANGKIR}</g>${T(x + 94, 253, 52, 800, site, '#fff')}
+<g transform="translate(0 235)">${isi}</g></svg>`;
+};
+
+/** Kartu undangan: "story" 1080x1920, "post" 1080x1350, dan "og" 1200x630 untuk pratinjau tautan. */
+export function cardSvg(k: Kartu, kind: JenisKartu, site: string): string {
 	const judul = k.description || 'Temenin ngopi santai, yuk.';
 	const link = `${new URL(env.origin).host}/a/${k.code}`;
 	const sisa = k.status !== 'open' ? 'Sudah selesai' : k.left ? `${k.left} tempat` : 'Penuh';
@@ -58,8 +68,7 @@ ${lines.length > 1 ? '' : T(90, 545, 28, 700, `Diajak oleh ${k.host.nama}`)}</sv
 	const lines = baris(judul, size, 800, 4);
 	const top = 260 + size * 0.85, after = Math.max(top + (lines.length - 1) * step + 60, 640);
 	const right = chip(0, 0, 32, sisa, false).w;
-	return `${open(1080, 1350)}<rect width="1080" height="1350" fill="#1F6F54"/>
-<g transform="rotate(-1.5 540 675)"><rect x="70" y="112" width="940" height="1140" rx="56" fill="#13231C"/>
+	const isi = `<g transform="rotate(-1.5 540 675)"><rect x="70" y="112" width="940" height="1140" rx="56" fill="#13231C"/>
 <clipPath id="c"><rect x="70" y="92" width="940" height="1140" rx="56"/></clipPath>
 <g clip-path="url(#c)"><rect x="70" y="92" width="940" height="1140" fill="#FFB020"/><rect x="70" y="1112" width="940" height="120" fill="#13231C"/></g>
 <rect x="70" y="92" width="940" height="1140" rx="56" fill="none" stroke="#13231C" stroke-width="6"/>
@@ -68,25 +77,26 @@ ${lines.map((l, i) => T(130, top + i * step, size, 800, l, '#13231C', 'letter-sp
 ${info(130, after, 820, 42)}
 <circle cx="172" cy="1040" r="40" fill="#D7E9F7" stroke="#13231C" stroke-width="5"/>${T(172, 1052, 32, 800, k.host.inisial, '#13231C', 'text-anchor="middle"')}
 ${T(234, 1034, 36, 800, `Diajak oleh ${k.host.nama}`)}${T(234, 1076, 28, 700, k.host.linkedin ? 'LinkedIn tertaut' : 'Gabung lewat tautan di bawah')}
-${T(130, 1184, 32, 700, 'Gabung lewat', '#fff')}${T(950, 1184, 32, 800, link, '#FFB020', 'text-anchor="end"')}</g></svg>`;
+${T(130, 1184, 32, 700, 'Gabung lewat', '#fff')}${T(950, 1184, 32, 800, link, '#FFB020', 'text-anchor="end"')}</g>`;
+	return kind === 'story' ? keStory(isi, site) : `${open(1080, 1350)}<rect width="1080" height="1350" fill="#1F6F54"/>${isi}</svg>`;
 }
 const png = (svg: string): Buffer => Buffer.from(new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Plus Jakarta Sans' } }).render().asPng());
-export const renderCard = (k: Kartu, kind: 'story' | 'og', site: string): Buffer =>
+export const renderCard = (k: Kartu, kind: JenisKartu, site: string): Buffer =>
 	png(cardSvg(k, kind, site));
 
 export type Cap = { place: string; area: string; last: Date; n: number };
-/** Paspor kafe 1080x1350: sampai 9 stempel terbaru. */
-export function renderPassport(nama: string, caps: Cap[], site: string): Buffer {
+/** Paspor kafe 1080x1350, atau 1080x1920 untuk Story: sampai 9 stempel terbaru. */
+export function renderPassport(nama: string, caps: Cap[], site: string, story = false): Buffer {
 	const area = new Set(caps.map((c) => c.area).filter(Boolean)).size, show = [...caps].sort((a, b) => +b.last - +a.last).slice(0, 9);
 	const kol = show.length <= 4 ? 2 : 3, sel = kol === 2 ? 400 : 276, s = sel / 240, baris = Math.ceil(show.length / kol), y0 = 372 + Math.max(0, (840 - baris * sel) / 2);
 	const g = show.map((c, i) => {
 		const r = Math.floor(i / kol), isi = Math.min(kol, show.length - r * kol), x = 540 - (isi * sel) / 2 + (i % kol) * sel;
 		return `<g transform="translate(${x} ${y0 + r * sel}) scale(${s})">${stempel(c)}</g>`;
 	}).join('');
-	return png(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Plus Jakarta Sans"><rect width="1080" height="1350" fill="#1F6F54"/>
-<rect x="60" y="78" width="960" height="1212" rx="56" fill="#13231C"/><rect x="60" y="60" width="960" height="1212" rx="56" fill="#FFFDF6" stroke="#13231C" stroke-width="6"/>
+	const isi = `<rect x="60" y="78" width="960" height="1212" rx="56" fill="#13231C"/><rect x="60" y="60" width="960" height="1212" rx="56" fill="#FFFDF6" stroke="#13231C" stroke-width="6"/>
 <path d="M60 116a56 56 0 0 1 56-56h848a56 56 0 0 1 56 56v214H60z" fill="#FFB020" stroke="#13231C" stroke-width="6"/>
 ${T(120, 158, 30, 800, 'PASPOR KAFE', '#13231C', 'letter-spacing="3"')}${T(120, 232, 66, 800, nama, '#13231C', 'letter-spacing="-2"')}${T(120, 290, 32, 700, `${caps.length} kafe · ${area} area`)}
 <g transform="translate(850 120) scale(6)" fill="none" stroke="#13231C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z" fill="#fff"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/></g>
-${g}${caps.length > 9 ? T(540, 1236, 28, 700, `dan ${caps.length - 9} kafe lainnya`, '#4A5850', 'text-anchor="middle"') : ''}${T(540, 1326, 30, 800, `${site} · ${new URL(env.origin).host}`, '#FFB020', 'text-anchor="middle"')}</svg>`);
+${g}${caps.length > 9 ? T(540, 1236, 28, 700, `dan ${caps.length - 9} kafe lainnya`, '#4A5850', 'text-anchor="middle"') : ''}${T(540, 1326, 30, 800, `${site} · ${new URL(env.origin).host}`, '#FFB020', 'text-anchor="middle"')}`;
+	return png(story ? keStory(isi, site) : `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Plus Jakarta Sans"><rect width="1080" height="1350" fill="#1F6F54"/>${isi}</svg>`);
 }

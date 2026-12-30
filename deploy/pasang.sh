@@ -10,6 +10,17 @@ OWNER=${2:?Isi email pemilik, sama dengan email akun Google atau LinkedIn-nya}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 export DEBIAN_FRONTEND=noninteractive
 
+echo "== Pemeriksaan"
+. /etc/os-release; [ "${VERSION_ID:-}" = 24.04 ] || echo "Peringatan: skrip ini diuji di Ubuntu 24.04, server ini ${PRETTY_NAME:-tidak dikenal}."
+PEMAKAI=$(ss -ltnpH '( sport = :80 or sport = :443 )' | grep -o 'users:(("[^"]*' | cut -d'"' -f2 | sort -u | grep -vx caddy | paste -sd' ' || true)
+[ -z "$PEMAKAI" ] || { echo "Port 80/443 sudah dipakai: $PEMAKAI. Matikan dulu, atau pakai server lain. Belum ada yang diubah."; exit 1; }
+[ "$(df --output=avail -m /var | tail -1)" -ge 4000 ] || { echo "Sisa disk kurang dari 4 GB. Belum ada yang diubah."; exit 1; }
+# Membangun aplikasi butuh memori. Di server kecil, pinjam dari disk.
+if [ "$(awk '/MemTotal|SwapTotal/{s+=$2} END{print int(s/1024)}' /proc/meminfo)" -lt 2600 ] && [ ! -f /swapfile ]; then
+	echo "Memori kecil: membuat swap 2 GB"
+	fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile && echo "/swapfile none swap sw 0 0" >>/etc/fstab
+fi
+
 echo "== Paket"
 apt-get update -qq
 apt-get install -y -qq ca-certificates curl gnupg rsync postgresql-16 postgresql-16-postgis-3 caddy ufw unattended-upgrades >/dev/null
@@ -62,8 +73,13 @@ echo "== Layanan"
 cp "$SRC"/deploy/ngubar.service "$SRC"/deploy/ngubar-cadangan.service "$SRC"/deploy/ngubar-cadangan.timer /etc/systemd/system/
 if ! grep -q "reverse_proxy 127.0.0.1:3000" /etc/caddy/Caddyfile 2>/dev/null; then
 	[ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.sebelum-ngubar"
-	sed "s/DOMAIN/$DOMAIN/g" "$SRC/deploy/Caddyfile" >/etc/caddy/Caddyfile
+	# Halaman bawaan Caddy diganti. Kalau sudah ada situs lain di sana, NGUBAR ditambahkan di bawahnya.
+	if [ ! -f /etc/caddy/Caddyfile ] || grep -q '^:80 {' /etc/caddy/Caddyfile; then : >/etc/caddy/Caddyfile; else echo >>/etc/caddy/Caddyfile; fi
+	sed "s/DOMAIN/$DOMAIN/g" "$SRC/deploy/Caddyfile" >>/etc/caddy/Caddyfile
+	caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>&1 || { echo "Pengaturan Caddy tidak valid. Periksa /etc/caddy/Caddyfile; salinan lama ada di Caddyfile.sebelum-ngubar."; exit 1; }
 fi
+# Buka port SSH yang benar-benar dipakai, supaya tidak terkunci dari server sendiri.
+for P in $( (sshd -T 2>/dev/null | awk '$1=="port"{print $2}'; echo "${SSH_CONNECTION:-}" | awk '{print $4}') | grep -E '^[0-9]+$' | sort -u); do ufw allow "$P/tcp" >/dev/null; done
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null; ufw --force enable >/dev/null
 systemctl daemon-reload
 systemctl enable --now ngubar ngubar-cadangan.timer
@@ -71,7 +87,7 @@ systemctl reload-or-restart caddy
 cat <<SELESAI
 
 Selesai. Langkah berikutnya:
-1. Arahkan DNS $DOMAIN dan www.$DOMAIN ke server ini.
+1. Pastikan DNS $DOMAIN dan www.$DOMAIN mengarah ke server ini.
 2. Isi kredensial Google dan LinkedIn di /etc/ngubar/env, lalu: sudo systemctl restart ngubar
      Alamat balik: https://$DOMAIN/auth/google/callback dan https://$DOMAIN/auth/linkedin/callback
 3. Masuk dengan $OWNER, lalu buka https://$DOMAIN/admin
