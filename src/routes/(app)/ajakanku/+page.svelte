@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Kosong from '#lib/ui/Kosong.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { hariRelatif, rentang } from '#lib/shared/time.ts';
 	let { data } = $props();
@@ -10,7 +11,7 @@
 {/snippet}
 <main class="halaman"><h1>Ajakanku</h1>
 	{#each data.aman as x (x.code)}<a class="kotak angkat baris" style="text-decoration:none;background:var(--hijau-muda)" href="/a/{x.code}/pulang"><Icon n="perisai" s={26} /><span class="mulur"><b>Sudah pulang aman?</b><br /><span class="kecil">Dari ngopi di {x.kafe}</span></span></a>{/each}
-	{#each data.nanti as a (a.code)}{@render item(a, false)}{:else}<div class="putus tumpuk"><p>Belum ada rencana ngopi. Lihat peta atau buat ajakanmu sendiri.</p><div class="baris"><a class="btn mulur" href="/">Lihat peta</a><a class="btn utama mulur" href="/buat">Buat ajakan</a></div></div>{/each}
+	{#each data.nanti as a (a.code)}{@render item(a, false)}{:else}<Kosong gambar="ajakan"><p>Belum ada rencana ngopi. Lihat peta atau buat ajakanmu sendiri.</p><div class="baris"><a class="btn mulur" href="/">Lihat peta</a><a class="btn utama mulur" href="/buat">Buat ajakan</a></div></Kosong>{/each}
 	{#if data.lalu.length}<h2 style="margin-top:10px">Sebelumnya</h2>{#each data.lalu as a (a.code)}{@render item(a, true)}{/each}{/if}
 </main>
 <style>.it { text-decoration: none; } .it :global(svg) { transform: rotate(180deg); }</style>

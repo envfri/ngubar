@@ -1,3 +1,4 @@
+import { SIMBOL } from '../shared/merek.ts';
 import { stempelKafe, tanpaCabang } from '../shared/stempel.ts';
 
 /** Bingkai foto NGUBAR. Semuanya digambar di perangkat pengguna; foto tidak pernah dikirim ke server. */
@@ -49,16 +50,22 @@ function cangkir(c: C, x: number, y: number, s: number, warna: string, tebal = 2
 	for (const d of CANGKIR) c.stroke(new Path2D(d));
 	c.restore();
 }
+/** Simbol NGUBAR pada kotak berukuran s. */
+function simbol(c: C, x: number, y: number, s: number) {
+	c.save(); c.translate(x, y); c.scale(s / 512, s / 512); c.strokeStyle = TINTA; c.lineCap = c.lineJoin = 'round';
+	for (const b of SIMBOL) { const p = new Path2D(b.d); if (b.isi) { c.fillStyle = b.isi === 'putih' ? '#fff' : HIJAU; c.fill(p); } c.lineWidth = b.tebal * 1.15; c.stroke(p); }
+	c.restore();
+}
 function gambarFoto(c: C, foto: ImageBitmap | HTMLCanvasElement | null, k: Kotak, r: number, p: Posisi) {
 	c.save(); c.beginPath(); c.roundRect(k.x, k.y, k.w, k.h, r); c.clip();
 	if (foto) { const m = ukur(foto, k, p.z); c.drawImage(foto, k.x - m.mx + p.x * m.mx, k.y - m.my + p.y * m.my, m.w, m.h); }
-	else { c.fillStyle = '#cde3cd'; c.fillRect(k.x, k.y, k.w, k.h); cangkir(c, k.x + k.w / 2 - 138, k.y + k.h / 2 - 140, 24, '#8fb79b', 1.6); }
+	else { c.fillStyle = '#cde3cd'; c.fillRect(k.x, k.y, k.w, k.h); cangkir(c, k.x + k.w / 2 - 294, k.y + k.h / 2 - 252, 24, '#8fb79b', 1.6); }
 	c.restore();
 }
 /** Logo: ubin cangkir dan nama situs. */
 function logo(c: C, x: number, y: number, isi: Isi, warna: string, rata: 'kiri' | 'tengah' = 'kiri') {
 	huruf(c, 46); const w = 72 + 18 + c.measureText(isi.situs).width; if (rata === 'tengah') x -= w / 2;
-	kotak(c, { x, y, w: 72, h: 72 }, 20, warna === TINTA ? '#fff' : KUNING, TINTA, 5); cangkir(c, x + 12, y + 11, 2.1, TINTA, 2.2);
+	kotak(c, { x, y, w: 72, h: 72 }, 20, KUNING, TINTA, 5); simbol(c, x, y + 4, 72);
 	c.fillStyle = warna; c.textAlign = 'left'; c.fillText(isi.situs, x + 90, y + 53);
 }
 
@@ -78,7 +85,7 @@ export function gambar(c: C, foto: ImageBitmap | HTMLCanvasElement | null, g: Ga
 		c.fillStyle = TINTA; c.fillText(muat(c, judul, 64, max, 46), 104, y + (nama ? 130 : 100));
 		c.fillStyle = REDUP; c.fillText(muat(c, kecil, 32, max, 24), 104, y + (nama ? 180 : 158));
 		if (story) alamat(1670, TINTA);
-		else { kotak(c, { x: 878, y: y + 48, w: 100, h: 100 }, 28, KUNING, TINTA, 5); cangkir(c, 895, y + 63, 2.9, TINTA); c.fillStyle = TINTA; c.textAlign = 'center'; c.fillText(muat(c, isi.situs, 25, 130, 14), 928, y + 186); c.textAlign = 'left'; }
+		else { kotak(c, { x: 878, y: y + 48, w: 100, h: 100 }, 28, KUNING, TINTA, 5); simbol(c, 878, y + 53, 100); c.fillStyle = TINTA; c.textAlign = 'center'; c.fillText(muat(c, isi.situs, 25, 130, 14), 928, y + 186); c.textAlign = 'left'; }
 	} else if (g === 'polaroid') {
 		c.fillStyle = HIJAU; c.fillRect(0, 0, LEBAR, H); c.fillStyle = '#ffffff12';
 		for (const [x, y, r] of [[90, H * 0.12, 210], [1010, H * 0.36, 260], [60, H * 0.86, 280], [960, H * 0.97, 190]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }

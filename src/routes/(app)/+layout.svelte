@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Merek from '#lib/ui/Merek.svelte';
 	import { onMount } from 'svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -34,7 +35,7 @@
 
 <div class={['app', { ruang: chatRoom, tamu: !data.saya }]}>
 	<header class="atas">
-		<a class="merek" href="/"><span class="cap"><Icon n="cangkir" /></span>{data.situs.nama}</a>
+		<a class="merek" href="/"><Merek />{data.situs.nama}</a>
 		{#if data.saya}
 			<nav aria-label="Menu">{#each nav as i (i.href)}<a href={i.href} aria-current={on(i.href) ? 'page' : undefined}>{i.l}{#if i.href === '/chat' && data.lencana.chat}<span class="titik">{data.lencana.chat}</span>{/if}</a>{/each}</nav>
 			<div class="baris kanan">
@@ -71,7 +72,6 @@
 	.tamu .atas { display: flex; }
 	.atas { align-items: center; gap: 24px; min-height: var(--head); padding: 12px 24px; background: var(--putih); border-bottom: var(--b); position: sticky; top: 0; z-index: 20; }
 	.merek { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; letter-spacing: -1px; text-decoration: none; }
-	.cap { width: 36px; height: 36px; border-radius: 12px; background: var(--kuning); border: var(--b); display: grid; place-items: center; }
 	.atas nav { display: flex; gap: 6px; }
 	.atas nav a { position: relative; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14.5px; font-weight: 700; text-decoration: none; }
 	.atas nav a[aria-current] { background: var(--tinta); color: var(--kuning); }

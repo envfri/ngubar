@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Kosong from '#lib/ui/Kosong.svelte';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Avatar from '#lib/ui/Avatar.svelte';
@@ -82,8 +83,8 @@
 			{#each hasil as a (a.code)}
 				<a class={['kotak item', { aktif: a.code === pilih }]} href="/a/{a.code}" onmouseenter={() => (pilih = a.code)} onfocus={() => (pilih = a.code)}>{@render kartu(a, false)}</a>
 			{:else}
-				<div class="putus tumpuk"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : 'Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.'}</p>
-					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku kalau ada</button>{/if}{/if}</div>
+				<Kosong gambar="peta"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : 'Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.'}</p>
+					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{#if data.kabari}<button class="btn" onclick={() => (kabari = true)}><Icon n="lonceng" />Kabari aku kalau ada</button>{/if}{/if}</Kosong>
 			{/each}
 		</div>
 	</section>

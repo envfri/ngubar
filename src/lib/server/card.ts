@@ -1,6 +1,7 @@
 import { Resvg } from '@resvg/resvg-js';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { simbol, ubin } from '../shared/merek.ts';
 import { AUDIENCE } from '../shared/rules.ts';
 import { stempel } from '../shared/stempel.ts';
 import { baris, lebar } from '../shared/teks.ts';
@@ -23,12 +24,11 @@ const ikon = (k: keyof typeof I, x: number, y: number, s: number) =>
 	`<g transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="#13231C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</g>`;
 
 export type JenisKartu = 'story' | 'post' | 'og';
-const CANGKIR = '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z" fill="#fff"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/>';
 /** Bungkus gambar 1080x1350 menjadi Story 1080x1920. Isinya di tengah, karena bagian atas dan bawah Story tertutup tombol aplikasi. */
 const keStory = (isi: string, site: string) => {
 	const w = lebar(site, 52) + 92, x = 540 - w / 2;
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" font-family="Plus Jakarta Sans"><rect width="1080" height="1920" fill="#1F6F54"/><circle cx="60" cy="200" r="240" fill="#fff" opacity=".07"/><circle cx="1010" cy="1750" r="290" fill="#fff" opacity=".07"/>
-<rect x="${x}" y="196" width="76" height="76" rx="22" fill="#FFB020" stroke="#13231C" stroke-width="5"/><g transform="translate(${x + 13} 208) scale(2.2)" fill="none" stroke="#13231C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${CANGKIR}</g>${T(x + 94, 253, 52, 800, site, '#fff')}
+<g transform="translate(${x - 4} 190) scale(.17)">${ubin()}</g>${T(x + 98, 253, 52, 800, site, '#fff')}
 <g transform="translate(0 235)">${isi}</g></svg>`;
 };
 
@@ -96,7 +96,7 @@ export function renderPassport(nama: string, caps: Cap[], site: string, story = 
 	const isi = `<rect x="60" y="78" width="960" height="1212" rx="56" fill="#13231C"/><rect x="60" y="60" width="960" height="1212" rx="56" fill="#FFFDF6" stroke="#13231C" stroke-width="6"/>
 <path d="M60 116a56 56 0 0 1 56-56h848a56 56 0 0 1 56 56v214H60z" fill="#FFB020" stroke="#13231C" stroke-width="6"/>
 ${T(120, 158, 30, 800, 'PASPOR KAFE', '#13231C', 'letter-spacing="3"')}${T(120, 232, 66, 800, nama, '#13231C', 'letter-spacing="-2"')}${T(120, 290, 32, 700, `${caps.length} kafe · ${area} area`)}
-<g transform="translate(850 120) scale(6)" fill="none" stroke="#13231C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z" fill="#fff"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/></g>
+<g transform="translate(806 92) scale(.36)">${simbol()}</g>
 ${g}${caps.length > 9 ? T(540, 1236, 28, 700, `dan ${caps.length - 9} kafe lainnya`, '#4A5850', 'text-anchor="middle"') : ''}${T(540, 1326, 30, 800, `${site} · ${new URL(env.origin).host}`, '#FFB020', 'text-anchor="middle"')}`;
 	return png(story ? keStory(isi, site) : `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Plus Jakarta Sans"><rect width="1080" height="1350" fill="#1F6F54"/>${isi}</svg>`);
 }

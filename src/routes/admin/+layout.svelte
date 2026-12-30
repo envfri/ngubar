@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Merek from '#lib/ui/Merek.svelte';
 	import { page } from '$app/state';
 	let { data, children } = $props();
 	const M: [string, string, string[], keyof typeof data.antrean | null][] = [
@@ -13,14 +14,14 @@
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 {#if kunci}{@render children()}{:else}
 <div class="adm">
-	<aside><p class="mk"><span>N</span>{data.situs} Admin</p>
+	<aside><p class="mk"><Merek s={36} />{data.situs} Admin</p>
 		<nav aria-label="Menu admin">{#each M.filter((m) => m[2].includes(data.admin.role)) as [h, l, , q] (h)}<a href={h} aria-current={aktif(h) ? 'page' : undefined}>{l}{#if q && data.antrean[q]}<b>{data.antrean[q]}</b>{/if}</a>{/each}</nav>
 		<div class="kaki"><span>{data.admin.nama}<br /><small>{PERAN[data.admin.role]}</small></span><a href="/">Buka aplikasi</a></div></aside>
 	<main>{@render children()}</main>
 </div>{/if}
 <style>
 	.adm { min-height: 100dvh; display: flex; } aside { width: 244px; flex: none; background: var(--tinta); color: #fff; padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
-	.mk { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.5px; padding: 0 8px; } .mk span { width: 32px; height: 32px; border-radius: 10px; background: var(--kuning); color: var(--tinta); display: grid; place-items: center; font-size: 15px; }
+	.mk { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.5px; padding: 0 8px; }
 	nav { display: flex; flex-direction: column; gap: 2px; } nav a { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; } nav a:hover { color: var(--kuning); } nav a[aria-current] { background: var(--kuning); color: var(--tinta); } nav b { padding: 1px 8px; border-radius: 9px; background: var(--kuning); color: var(--tinta); font-size: 12px; } nav a[aria-current] b { background: var(--tinta); color: #fff; }
 	.kaki { margin-top: auto; padding: 12px; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #33473d; } small { font-weight: 600; opacity: 0.85; }
 	main { flex: 1; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1240px; }
