@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import WebSocket from 'ws';
 import sharp from 'sharp';
-import { besok, browser, daftar, log, masuk, ember, mulai, orang, ORIGIN, selesai, sql, surat } from './bantu.mjs';
+import { besok, browser, daftar, detik, log, masuk, ember, mulai, orang, ORIGIN, selesai, sql, surat } from './bantu.mjs';
 
 const FOTO = process.env.E2E_FOTO; if (FOTO) mkdirSync(FOTO, { recursive: true });
 const foto = async (p, n, full = false) => { if (FOTO) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTO}/${n}.png`, fullPage: full }); } };
@@ -116,7 +116,7 @@ try {
 	await uji('sudah sampai, selesai otomatis, kehadiran, dan riwayat', async () => {
 		await sari.click('text=Sudah sampai'); await sari.waitForSelector('text=Kamu sudah sampai');
 		assert.equal(JSON.stringify(await (await api(tono, `/u/${await id('sari@contoh.test')}/__data.json`)).json()).includes('Kopi Kenangan'), false);
-		await lewat(duo); await tunggu(async () => (await sql`select status from invitations where code = ${duo}`)[0].status === 'completed', 75000);
+		await lewat(duo); await detik(); await tunggu(async () => (await sql`select status from invitations where code = ${duo}`)[0].status === 'completed', 75000);
 		await aksi(sari, `/a/${duo}?/hadir`, { id: await id('raka@contoh.test'), datang: '1' });
 		await tono.goto(`${ORIGIN}/u/${await id('sari@contoh.test')}`); await tono.click('text=Ngopi bareng'); await tono.waitForSelector('text=Raka P.'); assert.match(await tono.innerText('.angka'), /1\/1/); await foto(tono, 'profil');
 	});
@@ -159,7 +159,7 @@ try {
 		await bos.goto(ORIGIN + '/admin/integrasi'); for (const [k, v] of [['R2_ACCOUNT_ID', 'akun'], ['R2_BUCKET', 'ember'], ['R2_ACCESS_KEY_ID', 'kunci'], ['R2_SECRET_ACCESS_KEY', 'rahasia']]) await bos.fill(`[name=${k}]`, v);
 		await bos.click('button:has-text("Simpan Cloudflare R2")'); await bos.waitForSelector('text=Tersimpan terenkripsi'); await bos.click('text=Uji R2'); await bos.waitForSelector('text=R2 siap'); assert.equal(ember.size, 0);
 		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.selectOption('[name="storage.driver"]', 'r2'); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=berlaku.');
-		await tunggu(() => ember.size === 1, 75000); assert.equal((await sql`select driver from files`)[0].driver, 'r2'); assert.equal((await api(sari, kunci)).status(), 200);
+		await detik(); await tunggu(() => ember.size === 1, 75000); assert.equal((await sql`select driver from files`)[0].driver, 'r2'); assert.equal((await api(sari, kunci)).status(), 200);
 	});
 	await uji('aturan baru meminta persetujuan ulang', async () => { await bos.goto(ORIGIN + '/admin/konten?dok=aturan-main'); await bos.check('[name=ulang]'); await bos.click('button:has-text("Simpan versi baru")'); await bos.waitForSelector('text=versi 2 berlaku'); await sari.goto(ORIGIN); assert.match(sari.url(), /persetujuan/); await sari.click('text=Aku setuju'); await sari.waitForURL(ORIGIN + '/'); });
 	await uji('usulan kafe: ditinjau, disetujui, lalu bisa dicari', async () => {

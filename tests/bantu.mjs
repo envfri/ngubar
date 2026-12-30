@@ -4,6 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PgBoss } from 'pg-boss';
 import postgres from 'postgres';
 import { chromium } from 'playwright';
 
@@ -62,3 +63,9 @@ export async function daftar(p, { lahir = '1998-03-14', nomor, gender = 'cowok',
 	await p.click('text=Mulai ngubar'); await p.waitForURL((u) => u.pathname !== '/daftar');
 }
 export const besok = () => new Date(Date.now() + 7 * 36e5 + 864e5).toISOString().slice(0, 10);
+
+/** Jalankan tugas per menit sekarang juga, lewat antrean yang sama dengan jadwalnya. */
+export async function detik() {
+	const b = new PgBoss({ connectionString: DB, supervise: false, schedule: false, migrate: false });
+	await b.start(); await b.send('menit'); await b.stop({ graceful: false });
+}
