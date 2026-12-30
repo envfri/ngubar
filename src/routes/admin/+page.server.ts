@@ -26,7 +26,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (c.safety.turnstile && !(await ada('TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET'))) awas.push({ t: 'Turnstile menyala di konfigurasi tetapi kuncinya belum diisi. Robot belum tersaring.', h: '/admin/integrasi' });
 	if (c.notify.email && (!(await ada('MAILKETING_TOKEN')) || !c.notify.emailFrom)) awas.push({ t: 'Mailketing belum dihubungkan. Email tidak terkirim.', h: '/admin/integrasi' });
 	const [cad] = await db.select().from(t.auditLog).where(eq(t.auditLog.action, 'cadangan.selesai')).orderBy(desc(t.auditLog.id)).limit(1);
-	if (!cad || Date.now() - cad.createdAt.getTime() > 2 * 864e5) awas.push({ t: cad ? 'Cadangan database terakhir lebih dari 2 hari lalu. Periksa ngubar-cadangan.timer di server.' : 'Database belum pernah dicadangkan. Nyalakan ngubar-cadangan.timer di server.', h: '/admin/integrasi' });
+	// Cadangan berjalan tiap pukul 02.00. Pemasangan yang umurnya belum lebih dari sehari memang belum punya.
+	const [{ sejak }] = await db.select({ sejak: sql<string | null>`min(${t.users.createdAt})` }).from(t.users), baru = !!sejak && Date.now() - new Date(sejak).getTime() < 26 * 36e5;
+	if (cad ? Date.now() - cad.createdAt.getTime() > 2 * 864e5 : !baru) awas.push({ t: cad ? 'Cadangan database terakhir lebih dari 2 hari lalu. Periksa ngubar-cadangan.timer di server.' : 'Database belum pernah dicadangkan. Nyalakan ngubar-cadangan.timer di server.', h: '/admin/integrasi' });
 	const disk = await diskInfo();
 	if (disk.free / disk.total < 0.1) awas.push({ t: 'Sisa disk server kurang dari 10%.', h: '/admin/integrasi' });
 	const longgar = SYARAT.every((k) => !c.account[k]), siapLinkedin = !!env.oidcMock || (await ada('LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'));
