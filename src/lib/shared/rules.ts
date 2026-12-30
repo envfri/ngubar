@@ -8,6 +8,8 @@ export const TAGS = {
 export type Tag = keyof typeof TAGS;
 export const AUDIENCE = { bebas: 'Bebas', cewek: 'Khusus cewek', cowok: 'Khusus cowok' } as const;
 export type Aud = keyof typeof AUDIENCE;
+/** Gender host ditampilkan ke calon peserta. Yang memilih tidak menyebut juga terlihat begitu. */
+export const genderHost = (g: string | null) => (g === 'cewek' ? 'Cewek' : g === 'cowok' ? 'Cowok' : 'Gender tidak disebut');
 
 export const LAPORAN: Record<string, { label: string; severe: boolean }> = {
 	jualan: { label: 'Jualan atau merekrut', severe: false },

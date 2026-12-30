@@ -5,7 +5,7 @@
 	import Lembar from '#lib/ui/Lembar.svelte';
 	import Peta from '#lib/ui/Peta.svelte';
 	import Turnstile from '#lib/ui/Turnstile.svelte';
-	import { AUDIENCE, TAGS, teksJarak } from '#lib/shared/rules.ts';
+	import { AUDIENCE, genderHost, TAGS, teksJarak } from '#lib/shared/rules.ts';
 	import { wibDate, wibTime } from '#lib/shared/time.ts';
 	type K = { id: string; name: string; area: string; city: string; address: string; km?: number | null; partner?: boolean };
 	let { data, form } = $props();
@@ -57,7 +57,7 @@
 				<div class="g3"><label class="isian tgl">Tanggal<input type="date" name="tanggal" bind:value={tanggal} min={data.hariIni} max={data.maks} required /></label><label class="isian">Mulai<input type="time" name="mulai" bind:value={mulai} step="300" required /></label><label class="isian">Selesai<input type="time" name="selesai" bind:value={selesai} step="300" required /></label></div>
 				{#if e.time}<span class="salah">{e.time}</span>{:else}<span class="mini redup" style="font-weight:600">Antara {data.batas.earliest.replace(':', '.')} dan {data.batas.latest.replace(':', '.')} WIB, paling lama {data.batas.maxHours} jam.</span>{/if}
 			</div>
-			<fieldset class="isian"><legend>Terbuka untuk</legend><div class="tiga">{#each Object.entries(AUDIENCE) as [k, l] (k)}<label class="pil"><input type="radio" name="audience" value={k} bind:group={audience} />{l.replace('Khusus c', 'C')}</label>{/each}</div>{#if e.audience}<span class="salah">{e.audience}</span>{/if}</fieldset>
+			<fieldset class="isian"><legend>Terbuka untuk</legend><div class="tiga">{#each Object.entries(AUDIENCE) as [k, l] (k)}<label class="pil"><input type="radio" name="audience" value={k} bind:group={audience} />{l.replace('Khusus c', 'C')}</label>{/each}</div>{#if e.audience}<span class="salah">{e.audience}</span>{/if}<span class="bantu">Yang mau gabung melihat nama depan, umur, dan gendermu ({genderHost(data.gender).toLowerCase()}).</span></fieldset>
 			<div class="kotak baris antara" style="padding:12px 14px"><div class="mulur"><b>Berapa orang yang boleh gabung?</b><br /><span class="mini redup" style="font-weight:600">{berdua ? 'Berdua saja. Hanya yang LinkedIn-nya tertaut dan namanya cocok bisa gabung.' : `Total ${guests + 1} orang dengan kamu.`}</span></div>
 				<div class="baris" style="gap:4px"><button type="button" class="ikon tm" aria-label="Kurangi" disabled={guests <= 1} onclick={() => guests--}>−</button><output class="n">{guests}</output><button type="button" class="ikon tm k" aria-label="Tambah" disabled={guests >= data.batas.maxGuests} onclick={() => guests++}>+</button></div></div>
 			{#if e.guests}<span class="salah">{e.guests}</span>{/if}

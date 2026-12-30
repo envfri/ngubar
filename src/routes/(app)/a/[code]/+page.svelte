@@ -7,7 +7,7 @@
 	import Lembar from '#lib/ui/Lembar.svelte';
 	import Peta from '#lib/ui/Peta.svelte';
 	import Trust from '#lib/ui/Trust.svelte';
-	import { AUDIENCE, TAGS, type Tag } from '#lib/shared/rules.ts';
+	import { AUDIENCE, genderHost, TAGS, type Tag } from '#lib/shared/rules.ts';
 	import { hariLengkap, hariRelatif, rentang } from '#lib/shared/time.ts';
 	let { data, form } = $props();
 	const a = $derived(data.a), url = $derived(`${data.origin}/a/${a.code}`);
@@ -47,7 +47,7 @@
 		{#if a.description}<p style="font-size:16px">“{a.description}”</p>{/if}
 
 		<section class="kotak angkat tumpuk" style="gap:12px">
-			<div class="baris"><Avatar u={a.host} s={48} /><div class="mulur"><span class="mini redup" style="font-weight:700">Host</span><br /><b>{a.host.nama}, {a.host.umur}</b><br /><Trust u={a.host} /></div>{#if !data.tamu}<a class="btn kecil" href="/u/{a.host.id}">Profil</a>{/if}</div>
+			<div class="baris"><Avatar u={a.host} s={48} /><div class="mulur"><span class="mini redup" style="font-weight:700">Host</span><br /><b>{a.host.nama}, {a.host.umur}{data.tamu ? '' : ` · ${genderHost(a.hostGender)}`}</b><br /><Trust u={a.host} /></div>{#if !data.tamu}<a class="btn kecil" href="/u/{a.host.id}">Profil</a>{/if}</div>
 			{#if a.host.bio}<p class="kecil">{a.host.bio}</p>{/if}
 		</section>
 
@@ -101,7 +101,7 @@
 </main>
 
 <Lembar bind:buka={siap} judul="Sebelum gabung">
-	<ul class="cek"><li>Aku datang {hariRelatif(a.startsAt).toLowerCase()} jam {rentang(a.startsAt, a.endsAt)}.</li><li>Aku ketemu di dalam {a.place.name}, tidak pindah tempat.</li><li>Kalau batal, aku kabari lewat aplikasi. Tidak datang tanpa kabar tercatat di profil.</li></ul>
+	<ul class="cek"><li>Host-nya {a.host.nama}, {a.host.umur} tahun, {genderHost(a.hostGender).toLowerCase()}.</li><li>Aku datang {hariRelatif(a.startsAt).toLowerCase()} jam {rentang(a.startsAt, a.endsAt)}.</li><li>Aku ketemu di dalam {a.place.name}, tidak pindah tempat.</li><li>Kalau batal, aku kabari lewat aplikasi. Tidak datang tanpa kabar tercatat di profil.</li></ul>
 	<form method="POST" action="?/gabung" {@attach enhance(() => async ({ update }) => { siap = false; await update(); })}><button class="btn utama penuh">{a.needsApproval ? 'Kirim permintaan' : 'Ya, aku gabung'}</button></form>
 </Lembar>
 <Lembar bind:buka={batal} judul={data.me?.isHost ? 'Batalkan ajakan?' : 'Batal datang?'}>

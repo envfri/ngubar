@@ -43,7 +43,7 @@
 				{#each [['cewek', 'Cewek'], ['cowok', 'Cowok'], ['rahasia', 'Tidak disebut']] as [k, l] (k)}<label class="pil"><input type="radio" name="gender" value={k} checked={v?.gender === k} required />{l}</label>{/each}
 			</div>
 			{#if e.gender}<span class="salah">{e.gender}</span>{/if}
-			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok. Kalau tidak disebut, kamu bisa ikut ajakan Bebas. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
+			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok, dan terlihat oleh calon peserta kalau kamu menjadi host. Kalau tidak disebut, kamu bisa ikut ajakan Bebas. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
 		</fieldset>
 		{#if data.akun.some((a) => a.foto)}<label class="centang"><input type="checkbox" name="foto" checked />Pakai foto dari akunku sebagai foto profil</label>{/if}
 		<label class="centang"><input type="checkbox" name="setuju" required /><span>Aku berusia {data.minAge} tahun ke atas, setuju dengan <a href="/legal/aturan-main" target="_blank">Aturan Main</a> dan <a href="/legal/privasi" target="_blank">Kebijakan Privasi</a>, dan paham bahwa setiap pertemuan adalah <a href="/legal/tanggung-jawab" target="_blank">tanggung jawabku sendiri</a>.</span></label>

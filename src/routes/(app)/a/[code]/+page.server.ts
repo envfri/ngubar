@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (u && !dalam && (await blockedIds(u.id)).has(inv.raw.hostId)) error(404, 'Tidak ditemukan');
 	const base = { origin: env.origin, minUsia: inv.category.minAge, peta: { style: c.map.styleUrl } };
 	// Tautan yang dibagikan bisa dibuka siapa saja, tetapi pengunjung hanya melihat seperlunya.
-	if (!u) return { ...base, tamu: true as const, a: { ...inv.card, host: { ...inv.card.host, id: '', bio: '', city: '', avatar: null } }, peserta: [], menunggu: [], me: null, halangan: null, chat: false, suara: {} as Record<string, boolean> };
+	if (!u) return { ...base, tamu: true as const, a: { ...inv.card, hostGender: null, host: { ...inv.card.host, id: '', bio: '', city: '', avatar: null } }, peserta: [], menunggu: [], me: null, halangan: null, chat: false, suara: {} as Record<string, boolean> };
 	const isHost = inv.raw.hostId === u.id, shown = ps.filter((p) => p.status === 'joined' || (isHost && p.status === 'pending'));
 	const pu = await publicUsers(shown.map((p) => p.userId));
 	const votes = dalam ? await db.select().from(t.attendanceVotes).where(and(eq(t.attendanceVotes.invitationId, inv.raw.id), eq(t.attendanceVotes.voterId, u.id))) : [];

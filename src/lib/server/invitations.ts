@@ -18,17 +18,21 @@ export type Kartu = {
 	category: string; needsApproval: boolean; status: Invitation['status'];
 	place: { id: string; name: string; address: string; area: string; city: string; lat: number; lng: number; partner: boolean };
 	host: PublicUser;
+	/** Hanya gender host yang dibagikan, tidak pernah gender peserta lain. */
+	hostGender: 'cewek' | 'cowok' | null;
 };
 type Row = { i: Invitation; p: Place; joined: number };
 const joinedCount = sql<number>`(select count(*)::int from participants x where x.invitation_id = ${t.invitations.id} and x.status = 'joined' and not x.is_host)`;
 
 async function toCards(rows: Row[]): Promise<Kartu[]> {
-	const hosts = await publicUsers(rows.map((r) => r.i.hostId));
+	const ids = [...new Set(rows.map((r) => r.i.hostId))];
+	const hosts = await publicUsers(ids);
+	const genders = new Map(ids.length ? (await db.select({ id: t.users.id, g: t.users.gender }).from(t.users).where(inArray(t.users.id, ids))).map((u) => [u.id, u.g]) : []);
 	return rows.map(({ i, p, joined }) => ({
 		code: i.code, startsAt: i.startsAt, endsAt: i.endsAt, audience: i.audience, guests: i.guests, left: Math.max(0, i.guests - joined), description: i.description,
 		tag: i.tag, category: i.categoryId, needsApproval: i.needsApproval, status: i.status,
 		place: { id: p.id, name: p.name, address: p.address, area: p.area, city: p.city, lat: p.lat, lng: p.lng, partner: p.partner },
-		host: hosts.get(i.hostId)!
+		host: hosts.get(i.hostId)!, hostGender: genders.get(i.hostId) ?? null
 	}));
 }
 

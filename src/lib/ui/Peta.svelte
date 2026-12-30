@@ -86,7 +86,7 @@
 		if (map && t && pilih !== last) {
 			const awal = last === null;
 			last = pilih;
-			if (awal && muat) return; // tampilan awal memuat semua pin, jangan langsung bergeser
+			if (awal && muat && titik.length > 1) return; // tampilan awal memuat semua pin, jangan langsung bergeser
 			 map.easeTo({ center: t, padding: { top: 120, bottom: padBawah, left: 40, right: 40 }, duration: 350 }); }
 	});
 	// Muat semua pin saat peta siap dan saat isinya berubah, bukan tiap kali data disegarkan.
@@ -98,7 +98,7 @@
 		terakhir = k;
 		const b = new lib.LngLatBounds();
 		titik.forEach((t) => b.extend(t));
-		map.fitBounds(b, { padding: { top: 170, bottom: padBawah + 30, left: 60, right: 60 }, maxZoom: 14, animate: false });
+		map.fitBounds(b, { padding: { top: 170, bottom: padBawah + 30, left: 100, right: 100 }, maxZoom: 14, animate: false });
 	});
 	$effect(() => {
 		if (!map || !saya) return;
