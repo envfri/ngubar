@@ -1,0 +1,27 @@
+import { sql } from 'drizzle-orm';
+import { getConfig, secret } from '#lib/server/config.ts';
+import { db } from '#lib/server/db/index.ts';
+import { env } from '#lib/server/env.ts';
+import { diskInfo } from '#lib/server/storage.ts';
+import type { PageServerLoad } from './$types';
+type R = Record<'aktif' | 'aktif_isi' | 'pengguna' | 'baru7' | 'harian' | 'hadir' | 'absen' | 'laporan' | 'selesai7' | 'ditahan7' | 'antre' | 'gagal' | 'db' | 'foto_n' | 'foto_b', number> & { tertua: Date | null };
+export const load: PageServerLoad = async () => {
+	const [r] = await db.execute<R>(sql`select
+		(select count(*)::int from invitations where status = 'open' and ends_at > now()) aktif,
+		(select count(distinct i.id)::int from invitations i join participants p on p.invitation_id = i.id and p.status = 'joined' and not p.is_host where i.status = 'open' and i.ends_at > now()) aktif_isi,
+		(select count(*)::int from users where onboarded_at is not null and status <> 'closed') pengguna, (select count(*)::int from users where onboarded_at > now() - interval '7 days') baru7, (select count(*)::int from users where last_seen_at > now() - interval '1 day') harian,
+		(select count(*)::int from participants p join invitations i on i.id = p.invitation_id where i.ends_at > now() - interval '7 days' and p.attendance = 'present') hadir, (select count(*)::int from participants p join invitations i on i.id = p.invitation_id where i.ends_at > now() - interval '7 days' and p.attendance = 'absent') absen,
+		(select count(*)::int from reports where status = 'open') laporan, (select min(created_at) from reports where status = 'open') tertua, (select count(*)::int from invitations where status = 'completed' and ends_at > now() - interval '7 days') selesai7, (select count(*)::int from held_messages where created_at > now() - interval '7 days') ditahan7,
+		(select count(*)::int from pgboss.job where name = 'kirim' and state in ('created','retry','active')) antre, (select count(*)::int from pgboss.job where name = 'kirim' and state = 'failed' and created_on > now() - interval '1 day') gagal,
+		pg_database_size(current_database())::float8 db, (select count(*)::int from files) foto_n, (select coalesce(sum(bytes),0)::float8 from files) foto_b`);
+	const tren = await db.execute<{ d: string; n: number }>(sql`select to_char(d, 'YYYY-MM-DD') d, (select count(*)::int from invitations i where i.status <> 'removed' and (i.starts_at at time zone 'Asia/Jakarta')::date = d::date) n from generate_series((now() at time zone 'Asia/Jakarta')::date - 13, (now() at time zone 'Asia/Jakarta')::date, interval '1 day') d`);
+	const c = await getConfig(), awas: { t: string; h: string }[] = [], ada = async (...k: Parameters<typeof secret>[0][]) => (await Promise.all(k.map((x) => secret(x)))).every(Boolean);
+	if (!c.site.controllerName || !c.site.contactEmail) awas.push({ t: 'Nama pengendali data atau email kontak belum diisi, dan tampil kosong di Kebijakan Privasi.', h: '/admin/konfigurasi' });
+	if (!env.oidcMock && !(await ada('LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'))) awas.push({ t: 'Login LinkedIn belum dihubungkan, jadi belum ada yang bisa menjadi host.', h: '/admin/integrasi' });
+	if (!env.oidcMock && !(await ada('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'))) awas.push({ t: 'Login Google belum dihubungkan.', h: '/admin/integrasi' });
+	if (c.safety.turnstile && !(await ada('TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET'))) awas.push({ t: 'Turnstile menyala di konfigurasi tetapi kuncinya belum diisi. Robot belum tersaring.', h: '/admin/integrasi' });
+	if (c.notify.email && (!(await ada('MAILKETING_TOKEN')) || !c.notify.emailFrom)) awas.push({ t: 'Mailketing belum dihubungkan. Email tidak terkirim.', h: '/admin/integrasi' });
+	const disk = await diskInfo();
+	if (disk.free / disk.total < 0.1) awas.push({ t: 'Sisa disk server kurang dari 10%.', h: '/admin/integrasi' });
+	return { r: { ...r, tertua: r.tertua ? new Date(r.tertua) : null }, tren: [...tren], awas, disk, driver: c.storage.driver };
+};

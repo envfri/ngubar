@@ -1,0 +1,15 @@
+<script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
+	import { hariRelatif, rentang } from '#lib/shared/time.ts';
+	let { data } = $props();
+</script>
+<svelte:head><title>Ajakanku · {data.situs.nama}</title></svelte:head>
+{#snippet item(a: (typeof data.nanti)[number], lalu: boolean)}
+	<a class="kotak baris it" href="/a/{a.code}"><span class="mulur"><b>{a.place.name}</b><br /><span class="kecil redup" style="font-weight:600">{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><br />
+		<span class="baris bungkus" style="gap:6px;margin-top:6px"><span class="tanda">{a.isHost ? 'Kamu host' : `Host ${a.host.nama}`}</span>{#if a.status === 'cancelled' || a.status === 'removed'}<span class="tanda merah">Dibatalkan</span>{:else if a.myStatus === 'pending'}<span class="tanda ungu">Menunggu host</span>{:else if !lalu}<span class="tanda kuning">{a.guests - a.left} dari {a.guests} tamu</span>{/if}{#if a.pending}<span class="tanda merah">{a.pending} minta gabung</span>{/if}{#if a.unread}<span class="tanda hijau">{a.unread} pesan baru</span>{/if}</span></span><Icon n="kembali" s={18} /></a>
+{/snippet}
+<main class="halaman"><h1>Ajakanku</h1>
+	{#each data.nanti as a (a.code)}{@render item(a, false)}{:else}<div class="putus tumpuk"><p>Belum ada rencana ngopi. Lihat peta atau buat ajakanmu sendiri.</p><div class="baris"><a class="btn mulur" href="/">Lihat peta</a><a class="btn utama mulur" href="/buat">Buat ajakan</a></div></div>{/each}
+	{#if data.lalu.length}<h2 style="margin-top:10px">Sebelumnya</h2>{#each data.lalu as a (a.code)}{@render item(a, true)}{/each}{/if}
+</main>
+<style>.it { text-decoration: none; } .it :global(svg) { transform: rotate(180deg); }</style>

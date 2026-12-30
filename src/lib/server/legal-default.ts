@@ -1,0 +1,82 @@
+/** Naskah awal. Ini titik mulai, bukan nasihat hukum: minta ahli hukum meninjaunya sebelum dibuka untuk umum. */
+export const LEGAL = {
+	'aturan-main': { title: 'Aturan Main', consent: true, body: `{{situs}} mempertemukan orang untuk ngopi bareng di tempat umum. Bukan aplikasi kencan, bukan tempat jualan.
+
+## Yang boleh ikut
+
+- Usia minimal {{usia}} tahun. Tanggal lahir yang tidak benar membuat akun ditutup.
+- Satu orang satu akun, dengan nama asli.
+
+## Saat membuat dan mengikuti ajakan
+
+- Bertemu hanya di kafe yang tertulis di ajakan. Jangan mengajak pindah ke tempat privat.
+- Datang tepat waktu. Kalau batal, batalkan di aplikasi supaya tempatnya bisa dipakai orang lain.
+- Bayar pesanan masing-masing.
+- Tidak datang tanpa kabar tercatat di profil dan bisa membatasi akunmu sementara.
+
+## Yang dilarang
+
+- Jualan, merekrut, menawarkan investasi, asuransi, atau bisnis berjenjang.
+- Menggoda, melecehkan, mengancam, atau menghina.
+- Meminta uang, transfer, atau data pribadi seperti nomor HP dan alamat.
+- Memotret atau menyebarkan foto orang lain tanpa izinnya.
+
+## Kalau dilanggar
+
+1. Peringatan tertulis.
+2. Tidak bisa membuat atau mengikuti ajakan untuk sementara.
+3. Akun ditutup.
+
+Laporan pelecehan, ancaman, atau permintaan uang bisa langsung menangguhkan akun sambil kami tinjau. Kamu bisa meminta peninjauan ulang ke {{kontak}}.` },
+	'tanggung-jawab': { title: 'Tanggung Jawab', consent: true, body: `{{situs}} hanya mewadahi. Kami tidak hadir di pertemuan, tidak memeriksa latar belakang peserta, dan tidak menjamin perilaku siapa pun.
+
+- Keputusan untuk bertemu, dan segala risikonya, ada pada tiap peserta.
+- Tanda "LinkedIn tertaut" dan "nama cocok" berarti seseorang menguasai dua akun dengan nama yang konsisten. Itu **bukan** verifikasi identitas resmi.
+- Tanggal lahir dan gender diisi sendiri oleh pengguna.
+
+Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kewajiban kami melindungi data pribadimu serta menindaklanjuti laporan.` },
+	privasi: { title: 'Kebijakan Privasi', consent: true, body: `Pengendali data: {{pengendali}}. Kontak: {{kontak}}.
+
+## Data yang kami simpan
+
+- Dari akun Google atau LinkedIn: nama, email, dan tautan foto. Kami tidak menerima kata sandi, jabatan, atau daftar koneksimu.
+- Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, dan foto profil.
+- Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, dan laporan.
+
+## Untuk apa
+
+- Menjalankan ajakan, chat, dan notifikasi.
+- Memastikan usia minimal, mencocokkan nama antar akun, dan menangani laporan.
+
+## Yang dilihat orang lain
+
+- Pengguna yang sudah masuk melihat nama depan, inisial nama belakang, usia, foto, bio, dan riwayat ajakan yang **sudah selesai**.
+- Email, nomor HP, tanggal lahir, dan nama lengkap tidak pernah ditampilkan ke pengguna lain.
+- Jarak ke kafe dihitung di HP-mu. Lokasimu tidak dikirim ke server.
+
+## Berapa lama
+
+- Foto chat dihapus {{hari_foto}} hari setelah dikirim. Isi chat dihapus 90 hari setelah ajakan selesai.
+- Isi chat hanya dibuka admin bila ada laporan, dan setiap pembukaan dicatat.
+- Setelah akun dihapus, data pribadimu dihapus. Untuk akun yang ditutup karena pelanggaran, kami menyimpan sidik acak dari email dan nomor supaya tidak bisa mendaftar lagi.
+
+## Pihak yang memproses
+
+- Google dan LinkedIn untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email, serta layanan push dari pembuat browsermu.
+- Peta dimuat dari OpenFreeMap.
+
+## Hakmu
+
+Kamu bisa mengunduh dan menghapus datamu sendiri dari halaman Akun. Untuk hak lain menurut UU 27/2022, hubungi {{kontak}}. Bila terjadi kebocoran data, kami memberi tahu kamu paling lambat 3x24 jam.` },
+	'tips-aman': { title: 'Tips Aman', consent: false, body: `- Ketemu di dalam kafe yang tertulis di ajakan, bukan di parkiran atau tempat lain.
+- Kabari satu teman: bagikan rencana dari halaman ajakan.
+- Berangkat dan pulang sendiri. Jangan mau dijemput.
+- Pesan minumanmu sendiri dan jangan ditinggal.
+- Ngobrol lewat chat di sini, jangan buru-buru pindah ke WhatsApp.
+- Kalau tidak nyaman, pulang saja. Kamu tidak perlu alasan.
+- Laporkan siapa pun yang meminta uang, menawarkan bisnis, atau memaksa pindah tempat.
+
+Dalam keadaan darurat, hubungi **110** (polisi) atau **112** (layanan darurat).` }
+} as const;
+export type LegalSlug = keyof typeof LEGAL;
+export const isLegal = (s: string): s is LegalSlug => Object.hasOwn(LEGAL, s);

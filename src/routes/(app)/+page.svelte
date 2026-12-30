@@ -1,0 +1,129 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import Avatar from '#lib/ui/Avatar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Peta from '#lib/ui/Peta.svelte';
+	import Trust from '#lib/ui/Trust.svelte';
+	import { AUDIENCE, jarakKm, TAGS, teksJarak, type Tag } from '#lib/shared/rules.ts';
+	import { hariRelatif, jam, rentang, wibDate } from '#lib/shared/time.ts';
+	let { data } = $props();
+	let cari = $state(''), kapan = $state<'semua' | 'hari' | 'besok'>('semua'), siapa = $state<'semua' | 'bebas' | 'cewek' | 'cowok'>('semua'), dekat = $state(false);
+	let saya = $state<{ lat: number; lng: number } | null>(null), lokasiGagal = $state(''), mode = $state<'peta' | 'daftar'>('peta'), pilih = $state<string | null>(null);
+	let peta: Peta | undefined = $state(), sempit = $state(false);
+	const semua = $derived(data.ajakan.map((a) => ({ ...a, km: saya ? jarakKm(saya, a.place) : null })));
+	const now = $derived(wibDate(new Date())), besok = $derived(wibDate(Date.now() + 864e5));
+	const hasil = $derived(semua.filter((a) => {
+		const q = cari.trim().toLowerCase(), d = wibDate(a.startsAt);
+		return (!q || `${a.place.name} ${a.place.area} ${a.place.city} ${a.description}`.toLowerCase().includes(q)) && (kapan === 'semua' || (kapan === 'hari' ? d === now : d === besok))
+			&& (siapa === 'semua' || a.audience === siapa) && (!dekat || (a.km !== null && a.km <= data.peta.radius));
+	}).sort((a, b) => (dekat && a.km !== null && b.km !== null ? a.km - b.km : +a.startsAt - +b.startsAt)));
+	const titik = $derived(hasil.map((a) => ({ id: a.code, lat: a.place.lat, lng: a.place.lng, label: `${hariRelatif(a.startsAt) === 'Hari ini' ? '' : hariRelatif(a.startsAt) === 'Besok' ? 'Besok ' : ''}${jam(a.startsAt)} · ${a.left} tempat`, aria: `${a.place.name}, ${hariRelatif(a.startsAt)} ${rentang(a.startsAt, a.endsAt)}, sisa ${a.left} tempat` })));
+	const terpilih = $derived(hasil.find((a) => a.code === pilih) ?? hasil[0]);
+	$effect(() => { if (terpilih && terpilih.code !== pilih) pilih = terpilih.code; });
+	const saring = $derived(cari || kapan !== 'semua' || siapa !== 'semua' || dekat);
+
+	function lokasi(lalu?: () => void) {
+		lokasiGagal = '';
+		if (!navigator.geolocation) { lokasiGagal = 'Browser ini tidak bisa membaca lokasi.'; return; }
+		// Lokasi hanya dipakai di sini untuk menghitung jarak, tidak dikirim ke server.
+		navigator.geolocation.getCurrentPosition((p) => { saya = { lat: p.coords.latitude, lng: p.coords.longitude }; lalu ? lalu() : peta?.kePosisi(saya); },
+			() => { lokasiGagal = 'Lokasi belum diizinkan. Nyalakan dari pengaturan browser untuk melihat jarak.'; dekat = false; }, { timeout: 10000, maximumAge: 300000 });
+	}
+	function toggleDekat() { if (dekat) dekat = false; else if (saya) dekat = true; else lokasi(() => (dekat = true)); }
+	onMount(() => {
+		sempit = matchMedia('(max-width: 899px)').matches;
+		navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') lokasi(() => {}); }).catch(() => {});
+		const i = setInterval(() => { if (document.visibilityState === 'visible') invalidate('app:peta'); }, 60000);
+		return () => clearInterval(i);
+	});
+</script>
+<svelte:head><title>Peta ajakan · {data.situs.nama}</title></svelte:head>
+
+{#snippet kartu(a: (typeof hasil)[number], besar: boolean)}
+	<div class="baris antara" style="align-items:flex-start">
+		<div class="mulur"><h2 class="nama">{a.place.name}</h2><p class="kecil redup" style="font-weight:600">{a.place.area}{a.km !== null ? ` · ${teksJarak(a.km)} dari kamu` : a.place.city ? `, ${a.place.city}` : ''}</p></div>
+		<span class="tanda kuning">{a.left} tempat</span>
+	</div>
+	<p class="meta"><span><Icon n="jam" s={16} />{hariRelatif(a.startsAt)} · {rentang(a.startsAt, a.endsAt)}</span><span><Icon n="orang" s={16} />{AUDIENCE[a.audience]}</span></p>
+	<p class="ket">{a.description || TAGS[a.tag as Tag]}</p>
+	<div class="baris host"><Avatar u={a.host} s={36} /><span class="mulur"><b class="kecil">{a.host.nama}, {a.host.umur}</b><br /><Trust u={a.host} pendek /></span>{#if !besar}<span class="tanda">{TAGS[a.tag as Tag]}</span>{/if}</div>
+{/snippet}
+
+<h1 class="sr">Peta ajakan</h1>
+<div class={['layar', { 'mode-daftar': mode === 'daftar' }]}>
+	<section class="kolom" aria-label="Daftar ajakan">
+		<div class="saring">
+			<div class="baris">
+				<label class="cari mulur"><Icon n="cari" /><input type="search" placeholder="Cari kafe atau area" aria-label="Cari kafe atau area" bind:value={cari} /></label>
+				<button class="ikon ganti" aria-label={mode === 'peta' ? 'Tampilkan daftar' : 'Tampilkan peta'} onclick={() => (mode = mode === 'peta' ? 'daftar' : 'peta')}><Icon n={mode === 'peta' ? 'daftar' : 'peta'} /></button>
+				<a class="akun" href="/akun" aria-label="Akun saya">{#if data.saya}<Avatar u={data.saya} s={48} />{/if}</a>
+			</div>
+			<div class="geser">
+				<button class="chip" aria-pressed={kapan === 'hari'} onclick={() => (kapan = kapan === 'hari' ? 'semua' : 'hari')}>Hari ini</button>
+				<button class="chip" aria-pressed={kapan === 'besok'} onclick={() => (kapan = kapan === 'besok' ? 'semua' : 'besok')}>Besok</button>
+				<button class="chip" aria-pressed={dekat} onclick={toggleDekat}>&lt; {data.peta.radius} km</button>
+				<button class="chip" aria-pressed={siapa === 'bebas'} onclick={() => (siapa = siapa === 'bebas' ? 'semua' : 'bebas')}>Bebas</button>
+				{#if data.saya?.gender}{const g = $derived(data.saya.gender)}<button class="chip" aria-pressed={siapa === g} onclick={() => (siapa = siapa === g ? 'semua' : g)}>{AUDIENCE[g]}</button>{/if}
+				{#each data.kategori.filter((k) => k.status === 'draft') as k (k.id)}<span class="chip segera">{k.name.replace('Ngumpul Bareng ', '')} · segera</span>{/each}
+			</div>
+			{#if lokasiGagal}<p class="pesan awas" role="status">{lokasiGagal}</p>{/if}
+		</div>
+		<div class="list">
+			{#if data.baru}<div class="pesan oke">Selamat datang! Pilih ajakan di peta, atau <a href="/buat">buat ajakanmu sendiri</a>. Baca dulu <a href="/legal/tips-aman">Tips Aman</a>.</div>{/if}
+			<p class="hitung"><b>{hasil.length ? `${hasil.length} ajakan terbuka` : 'Belum ada ajakan'}</b></p>
+			{#each hasil as a (a.code)}
+				<a class={['kotak item', { aktif: a.code === pilih }]} href="/a/{a.code}" onmouseenter={() => (pilih = a.code)} onfocus={() => (pilih = a.code)}>{@render kartu(a, false)}</a>
+			{:else}
+				<div class="putus tumpuk"><p>{saring ? 'Tidak ada yang cocok dengan saringanmu.' : 'Jadilah yang pertama. Pilih kafe, tentukan jam, dan tunggu yang gabung.'}</p>
+					{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{/if}</div>
+			{/each}
+		</div>
+	</section>
+	<section class="petak" aria-label="Peta">
+		<Peta bind:this={peta} bind:pilih style={data.peta.style} center={data.peta.kota[0]} {titik} {saya} zoom={12} muat padBawah={sempit ? 370 : 0} />
+		<div class="alat">
+			<button class="ikon" aria-label="Ke lokasiku" onclick={() => (saya ? peta?.kePosisi(saya) : lokasi())}><Icon n="bidik" /></button>
+			<button class="ikon zum" aria-label="Perbesar peta" onclick={() => peta?.zum(1)}>+</button><button class="ikon zum" aria-label="Perkecil peta" onclick={() => peta?.zum(-1)}>−</button>
+		</div>
+	</section>
+	<section class="lembar" aria-label="Ajakan terpilih">
+		{#if terpilih}
+			<div class="baris antara"><b>{hasil.length} ajakan terbuka</b><button class="teks" style="padding:0" onclick={() => (mode = 'daftar')}>Lihat daftar</button></div>
+			<div class="kotak angkat tumpuk" style="gap:10px;padding:14px">{@render kartu(terpilih, true)}
+				<div class="baris"><a class="btn utama mulur" href="/a/{terpilih.code}">{terpilih.host.id === data.saya?.id ? 'Lihat ajakanmu' : 'Lihat & gabung'}</a><a class="ikon" style="height:48px;width:48px" href="/a/{terpilih.code}/bagikan" aria-label="Bagikan ajakan"><Icon n="bagi" /></a></div></div>
+		{:else}
+			<b>{saring ? 'Tidak ada yang cocok' : 'Belum ada ajakan di sini'}</b>
+			<p class="kecil">{saring ? 'Coba longgarkan saringannya.' : 'Jadilah yang pertama membuka ajakan.'}</p>
+			{#if saring}<button class="btn" onclick={() => { cari = ''; kapan = 'semua'; siapa = 'semua'; dekat = false; }}>Hapus saringan</button>{:else}<a class="btn utama" href="/buat">Buat ajakan</a>{/if}
+		{/if}
+	</section>
+</div>
+
+<style>
+	.layar { flex: 1; position: relative; display: flex; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-bottom)); }
+	.kolom { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: flex; flex-direction: column; }
+	.saring { pointer-events: none; padding: calc(14px + env(safe-area-inset-top)) 16px 0; display: flex; flex-direction: column; gap: 10px; }
+	.saring > * { pointer-events: auto; }
+	.cari { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; background: var(--putih); border: var(--b); border-radius: 16px; box-shadow: var(--bayang); }
+	.cari input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; font-weight: 600; } .cari:focus-within { outline: 3px solid #2563eb; outline-offset: 2px; }
+	.ganti { width: 48px; height: 48px; border-radius: 16px; box-shadow: var(--bayang); } .akun { display: flex; text-decoration: none; }
+	.geser { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+	.list { display: none; flex-direction: column; gap: 12px; }
+	.petak { position: absolute; inset: 0; }
+	.alat { position: absolute; right: 16px; top: calc(136px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; } .zum { display: none; font-size: 20px; font-weight: 800; }
+	.lembar { position: absolute; inset: auto 0 0; z-index: 6; background: var(--latar); border-top: var(--b); border-radius: 24px 24px 0 0; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+	.nama { font-size: 17px; line-height: 1.25; } .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; font-weight: 700; } .meta span { display: flex; align-items: center; gap: 6px; }
+	.ket { font-size: 14.5px; line-height: 1.45; } .host { padding-top: 10px; border-top: 1.5px dashed #b9c2ba; line-height: 1.35; }
+	.item { display: flex; flex-direction: column; gap: 9px; text-decoration: none; } .item.aktif { box-shadow: var(--bayang); }
+	.mode-daftar { min-height: 0; } .mode-daftar .petak, .mode-daftar .lembar { display: none; }
+	.mode-daftar .kolom { position: static; flex: 1; min-width: 0; pointer-events: auto; } .mode-daftar .list { display: flex; padding: 14px 16px 24px; } .hitung { font-size: 16px; }
+	@media (min-width: 900px) {
+		.layar, .layar.mode-daftar { height: calc(100dvh - var(--head)); min-height: 0; }
+		.kolom, .mode-daftar .kolom { position: relative; inset: auto; flex: none; width: 420px; pointer-events: auto; border-right: var(--b); background: var(--latar); }
+		.saring { padding: 20px 20px 12px; } .geser { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; } .cari { box-shadow: none; } .ganti, .akun { display: none; }
+		.list, .mode-daftar .list { display: flex; flex: 1; overflow-y: auto; padding: 4px 20px 24px; }
+		.petak, .mode-daftar .petak { display: block; position: relative; inset: auto; flex: 1; } .lembar { display: none; }
+		.alat { top: auto; bottom: 20px; } .zum { display: inline-flex; }
+	}
+</style>

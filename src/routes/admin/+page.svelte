@@ -1,0 +1,21 @@
+<script lang="ts">
+	import { lalu, hari } from '#lib/shared/time.ts';
+	let { data } = $props();
+	const r = $derived(data.r), GB = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} GB` : `${Math.round(n / 1e6)} MB`), maks = $derived(Math.max(1, ...data.tren.map((x) => x.n)));
+	const kartu = $derived([
+		['Laporan menunggu', r.laporan, r.tertua ? `Tertua ${lalu(r.tertua)}` : 'Tidak ada antrean'], ['Ajakan aktif', r.aktif, `${r.aktif_isi} sudah ada yang gabung`], ['Tidak datang, 7 hari', r.hadir + r.absen ? `${Math.round((r.absen / (r.hadir + r.absen)) * 100)}%` : '–', `${r.absen} dari ${r.hadir + r.absen} kehadiran tercatat`], ['Pengguna', r.pengguna, `${r.baru7} baru dalam 7 hari · ${r.harian} aktif 24 jam`], ['Ajakan selesai, 7 hari', r.selesai7, 'Termasuk yang tanpa tamu'], ['Pesan ditahan, 7 hari', r.ditahan7, 'Nomor HP, tautan, uang']
+	] as const);
+</script>
+<svelte:head><title>Ringkasan · Admin</title></svelte:head>
+<h1>Ringkasan</h1>
+{#each data.awas as a (a.t)}<p class="pesan awas">{a.t} <a href={a.h}>Atur</a></p>{/each}
+<div class="ang">{#each kartu as [l, n, k] (l)}<div class="kotak"><span class="kecil redup" style="font-weight:700">{l}</span><b>{n}</b><span class="mini redup">{k}</span></div>{/each}</div>
+<div class="kisi">
+	<section class="kotak tumpuk"><h2>Ajakan per hari, 14 hari terakhir</h2><div class="bar" role="img" aria-label="Jumlah ajakan per hari: {data.tren.map((x) => `${x.d} ${x.n}`).join(', ')}">{#each data.tren as x (x.d)}<div title="{hari(x.d)}: {x.n}"><span>{x.n || ''}</span><i style:height="{(x.n / maks) * 100}%"></i><small>{x.d.slice(8)}</small></div>{/each}</div></section>
+	<section class="kotak"><h2>Kesehatan server</h2>
+		<div class="atur"><span>Ukuran database</span><span>{GB(r.db)}</span></div><div class="atur"><span>Foto tersimpan<small>{data.driver === 'r2' ? 'Cloudflare R2' : 'Disk server'}</small></span><span>{r.foto_n} · {GB(r.foto_b)}</span></div><div class="atur"><span>Sisa disk</span><span>{GB(data.disk.free)} dari {GB(data.disk.total)}</span></div><div class="atur"><span>Antrean kirim<small>Push dan email yang belum terkirim</small></span><span>{r.antre}</span></div><div class="atur"><span>Gagal kirim, 24 jam</span><span>{r.gagal}</span></div></section>
+</div>
+<style>
+	.ang { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 14px; } .ang div { display: flex; flex-direction: column; gap: 2px; } .ang b { font-size: 30px; line-height: 1.2; }
+	.bar { height: 190px; display: flex; gap: 5px; } .bar div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; } .bar i { width: 100%; max-width: 26px; min-height: 2px; background: var(--hijau); border-radius: 4px 4px 0 0; } .bar span { font-size: 12px; font-weight: 800; } .bar small { font-size: 11.5px; color: var(--redup); font-weight: 600; margin-top: 4px; }
+</style>

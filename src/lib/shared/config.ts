@@ -1,0 +1,80 @@
+import { z } from 'zod';
+
+const jamStr = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid');
+const int = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+
+export const kotaSchema = z.object({
+	name: z.string().trim().min(2).max(60),
+	lat: z.coerce.number().min(-11.5).max(6.5),
+	lng: z.coerce.number().min(94).max(142),
+	radiusKm: z.coerce.number().min(1).max(100)
+});
+
+const strict = <T extends z.ZodRawShape>(s: T) => z.object(s);
+export const configSchema = z.object({
+	site: strict({
+		name: z.string().trim().min(2).max(40).default('NGUBAR'),
+		controllerName: z.string().trim().max(120).default(''),
+		contactEmail: z.string().trim().max(120).default(''),
+		registrationOpen: z.boolean().default(true)
+	}).prefault({}),
+	account: strict({
+		minAge: int(18, 60).default(18),
+		hostRequiresLinkedin: z.boolean().default(true),
+		namesMustMatch: z.boolean().default(true),
+		duoRequiresTrusted: z.boolean().default(true)
+	}).prefault({}),
+	invite: strict({
+		defaultGuests: int(1, 20).default(1),
+		maxGuests: int(1, 20).default(5),
+		minMinutes: int(15, 240).default(30),
+		maxHours: int(1, 12).default(3),
+		earliest: jamStr.default('07:00'),
+		latest: jamStr.default('21:00'),
+		maxActivePerHost: int(1, 20).default(2),
+		maxDaysAhead: int(1, 180).default(30),
+		sameGenderOnly: z.boolean().default(false)
+	}).prefault({}),
+	safety: strict({
+		turnstile: z.boolean().default(true),
+		holdMessages: z.boolean().default(true),
+		noShowLimit: int(1, 20).default(2),
+		noShowWindowDays: int(7, 365).default(60),
+		noShowRestrictDays: int(1, 90).default(14),
+		autoHideReports: int(1, 20).default(2),
+		suspendOnSevere: z.boolean().default(true),
+		chatCloseHours: int(1, 168).default(24)
+	}).prefault({}),
+	notify: strict({
+		push: z.boolean().default(true),
+		email: z.boolean().default(true),
+		reminderHours: int(1, 24).default(2),
+		confirmHours: int(3, 72).default(24),
+		emailFromName: z.string().trim().max(60).default('NGUBAR'),
+		emailFrom: z.string().trim().max(120).default('')
+	}).prefault({}),
+	map: strict({
+		styleUrl: z.string().trim()
+			.refine((u) => u.startsWith('/') || u.startsWith('https://tiles.openfreemap.org/'), 'Gunakan tiles.openfreemap.org atau berkas di server sendiri')
+			.default('https://tiles.openfreemap.org/styles/positron'),
+		defaultRadiusKm: int(1, 50).default(5),
+		allowSuggestions: z.boolean().default(true),
+		cities: z.array(kotaSchema).min(1).max(30)
+			.default([{ name: 'Jakarta Selatan', lat: -6.2441, lng: 106.8229, radiusKm: 13 }])
+	}).prefault({}),
+	storage: strict({
+		driver: z.enum(['local', 'r2']).default('local'),
+		photoDays: int(1, 90).default(7)
+	}).prefault({}),
+	donation: strict({
+		enabled: z.boolean().default(false),
+		url: z.string().trim().max(300).refine((u) => u === '' || /^https:\/\//.test(u), 'Tautan harus diawali https://').default('')
+	}).prefault({})
+}).superRefine((c, ctx) => {
+	if (c.invite.defaultGuests > c.invite.maxGuests) ctx.addIssue({ code: 'custom', path: ['invite', 'defaultGuests'], message: 'Tamu bawaan tidak boleh melebihi tamu maksimal' });
+	if (c.invite.earliest >= c.invite.latest) ctx.addIssue({ code: 'custom', path: ['invite', 'latest'], message: 'Jam selesai paling akhir harus setelah jam mulai paling awal' });
+	if (c.notify.confirmHours <= c.notify.reminderHours) ctx.addIssue({ code: 'custom', path: ['notify', 'confirmHours'], message: 'Konfirmasi hadir harus lebih awal dari pengingat' });
+});
+export type Config = z.infer<typeof configSchema>;
+export type Kota = z.infer<typeof kotaSchema>;
+export const defaultConfig = (): Config => configSchema.parse({});

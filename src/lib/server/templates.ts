@@ -1,0 +1,31 @@
+import { db, t } from './db/index.ts';
+
+/** Teks bawaan notifikasi. Admin bisa menimpanya. Variabel ditulis {nama}. */
+export const TEMPLATES = {
+	gabung: { label: 'Ada yang gabung', email: true, title: '{orang} gabung ajakanmu', body: '{orang} ikut ngopi di {kafe}, {waktu}. Chat sudah terbuka.' },
+	minta: { label: 'Ada yang minta gabung', email: true, title: '{orang} mau gabung', body: 'Setujui atau tolak untuk ajakan di {kafe}, {waktu}.' },
+	disetujui: { label: 'Permintaan disetujui', email: true, title: 'Kamu diterima gabung', body: 'Ngopi di {kafe}, {waktu}. Chat sudah terbuka.' },
+	ditolak: { label: 'Permintaan ditolak', email: false, title: 'Belum jodoh kali ini', body: 'Host memilih peserta lain untuk {kafe}, {waktu}. Masih banyak ajakan lain di peta.' },
+	keluar: { label: 'Peserta batal datang', email: true, title: '{orang} batal datang', body: 'Tempatnya terbuka lagi untuk ajakan di {kafe}, {waktu}.' },
+	batal: { label: 'Ajakan dibatalkan', email: true, title: 'Ajakan dibatalkan', body: 'Ngopi di {kafe}, {waktu} tidak jadi. {alasan}' },
+	konfirmasi: { label: 'Minta konfirmasi hadir', email: true, title: 'Jadi datang ke {kafe}?', body: 'Ajakannya {waktu}. Buka dan tekan "Jadi datang" supaya yang lain tenang.' },
+	pengingat: { label: 'Pengingat sebelum mulai', email: true, title: 'Sebentar lagi ngopi di {kafe}', body: 'Mulai {waktu}. Ketemu di tempat umum, ya.' },
+	pesan: { label: 'Pesan chat baru', email: false, title: '{orang} · {kafe}', body: '{isi}' },
+	selesai: { label: 'Ajakan selesai', email: false, title: 'Gimana ngopinya?', body: 'Catat siapa yang datang di {kafe}, lalu ajak ngopi lagi kalau cocok.' },
+	'nama-cocok': { label: 'Nama akun disetujui', email: true, title: 'Akunmu sudah lengkap', body: 'Nama di Google dan LinkedIn sudah beres. Kamu bisa membuat ajakan sekarang.' },
+	'nama-ditolak': { label: 'Nama akun belum cocok', email: true, title: 'Nama akunmu belum cocok', body: 'Samakan nama di Google dan LinkedIn, lalu masuk lagi supaya kami periksa ulang.' },
+	sanksi: { label: 'Tindakan pada akun', email: true, title: '{tindakan}', body: '{alasan}' },
+	kafe: { label: 'Usulan kafe disetujui', email: false, title: '{kafe} sudah ada di peta', body: 'Usulanmu disetujui. Kamu bisa membuat ajakan di sana.' },
+	admin: { label: 'Untuk moderator: laporan baru', email: true, title: 'Laporan baru: {kategori}', body: '{orang} dilaporkan. Buka antrean moderasi.' }
+} as const;
+export type TemplateType = keyof typeof TEMPLATES;
+
+export const isi = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\s{2,}/g, ' ').trim();
+
+let cache: { at: number; map: Map<string, { title: string; body: string }> } | null = null;
+export async function template(type: TemplateType) {
+	if (!cache || Date.now() - cache.at > 15000)
+		cache = { at: Date.now(), map: new Map((await db.select().from(t.templates)).map((r) => [r.type, r])) };
+	return cache.map.get(type) ?? TEMPLATES[type];
+}
+export const clearTemplateCache = () => { cache = null; };
