@@ -46,6 +46,8 @@
 	<div class="dua-kolom">
 	{#if data.saya}<a class="kotak baris" href="/u/{data.saya.id}" style="text-decoration:none"><Avatar u={data.saya} s={52} /><span class="mulur"><b>{data.saya.nama}, {data.saya.umur}</b><br /><span class="kecil redup">Lihat profil dan riwayatmu</span></span></a><a class="kotak baris" href="/u/{data.saya.id}/paspor" style="text-decoration:none"><span class="cap"><Icon n="cangkir" s={26} /></span><span class="mulur"><b>Paspor kafe</b><br /><span class="kecil redup">Kumpulkan stempel dari tiap kafe</span></span></a>{/if}
 
+	{#if data.perluGender}<form class="kotak angkat tumpuk" id="gender" method="POST" action="?/gender" style="background:#fff3d6" {@attach enhance()}><h2>Kamu cewek atau cowok?</h2><p class="kecil">Wajib dipilih sebelum membuat atau ikut ajakan. Setelah disimpan, hanya admin yang bisa mengubahnya.</p><div class="baris"><button class="btn mulur" name="gender" value="cewek">Cewek</button><button class="btn mulur" name="gender" value="cowok">Cowok</button></div></form>{/if}
+
 	<section class="kotak tumpuk"><h2>Akun terhubung</h2>
 		{#if data.sandi}<div class="baris antara"><span class="mulur"><b>Email dan kata sandi</b><br /><span class="mini redup">{data.akun.email}</span></span><a class="btn kecil" href="/sandi">Ganti kata sandi</a></div>{/if}
 		{#if data.google || punya('google')}<div class="baris antara"><span class="mulur"><b>Google</b><br /><span class="mini redup">{punya('google')?.nama ?? 'Belum terhubung'}</span></span>{#if punya('google')}<span class="tanda hijau"><Icon n="centang" s={13} />Terhubung</span>{:else}<a class="btn kecil utama" href="/auth/google" data-sveltekit-reload>Hubungkan</a>{/if}</div>{/if}</section>

@@ -43,7 +43,7 @@ try {
 		assert.ok(!html.includes(await id('raka@contoh.test')) && !html.includes('raka@contoh.test') && !html.includes('Surya')); assert.match(html, /kartu\?jenis=og/);
 		const k = await p.request.get(`${ORIGIN}/a/${duo}/kartu`); assert.equal(k.headers()['content-type'], 'image/png'); assert.equal((await sharp(await k.body()).metadata()).height, 1350);
 	});
-	await uji('gabung butuh LinkedIn, dan bisa langsung diisi di halaman ajakan', async () => { assert.match(await pesan(await aksi(bima, `/a/${duo}?/gabung`, {})), /LinkedIn/); await bima.goto(`${ORIGIN}/a/${duo}`); await bima.fill('[placeholder=anesyafri]', 'https://www.linkedin.com/in/Bima-Aditya/?x=1'); await bima.click('aside button:text-is("Simpan")'); await bima.waitForSelector('text=Gabung ajakan ini'); assert.equal((await sql`select linkedin from users where email = 'bima@contoh.test'`)[0].linkedin, 'bima-aditya'); });
+	await uji('gabung butuh LinkedIn, dan bisa langsung diisi di halaman ajakan', async () => { assert.match(await pesan(await aksi(bima, `/a/${duo}?/gabung`, {})), /LinkedIn/); await bima.goto(`${ORIGIN}/a/${duo}`); await bima.fill('[placeholder^="Cek username"]', 'https://www.linkedin.com/in/Bima-Aditya/?x=1'); await bima.click('aside button:text-is("Simpan")'); await bima.waitForSelector('text=Gabung ajakan ini'); assert.equal((await sql`select linkedin from users where email = 'bima@contoh.test'`)[0].linkedin, 'bima-aditya'); });
 	const grup = (await sql`select code from invitations where guests = 3`)[0].code;
 	await uji('khusus cewek menolak cowok', async () => assert.match(await pesan(await aksi(bima, `/a/${grup}?/gabung`, {})), /khusus cewek/));
 	const tono = await akun('Tono Wijaya', 'tono@contoh.test');

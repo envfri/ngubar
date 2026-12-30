@@ -51,6 +51,7 @@
 
 	{#if data.status}<p class="status" role="status"><Icon n="awas" s={18} />{data.status} <a href="/akun">Lihat detail</a></p>{/if}
 	{#if data.linkedin && path !== '/akun' && path !== '/buat'}<p class="status kuning" role="status"><Icon n="awas" s={18} />{data.linkedin.message}{#if data.linkedin.isi} <a href="/akun#linkedin">Isi sekarang</a>{/if}</p>{/if}
+	{#if data.saya && !data.saya.gender && path !== '/akun'}<p class="status kuning" role="status"><Icon n="awas" s={18} />Lengkapi profilmu: cewek atau cowok? <a href="/akun#gender">Pilih sekarang</a></p>{/if}
 	<div class="isi">{@render children()}</div>
 
 	{#if data.saya && !chatRoom}

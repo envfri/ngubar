@@ -81,6 +81,7 @@ export type NewInvitation = DraftAjakan & { placeId: string; categoryId: string;
 export async function createInvitation(host: User, n: NewInvitation, c: Config): Promise<{ ok: true; code: string } | Fail> {
 	const act = activeNow(host);
 	if (!act.ok) return no(act.message);
+	if (!host.gender) return no(PILIH_GENDER);
 	const li = halanganLinkedin(host, c.account);
 	if (li) return no(li.message, li.isi ? { fix: 'linkedin' } : {});
 	const [cat] = await db.select().from(t.categories).where(eq(t.categories.id, n.categoryId));
@@ -109,6 +110,7 @@ async function clash(d: Db, userId: string, a: Date, b: Date) {
 		.where(and(eq(t.participants.userId, userId), eq(t.participants.status, 'joined'), eq(t.invitations.status, 'open'), lt(t.invitations.startsAt, b), gt(t.invitations.endsAt, a))).limit(1);
 	return r.length > 0;
 }
+const PILIH_GENDER = 'Pilih dulu cewek atau cowok di halaman Akun.';
 /** Alasan pengguna tidak bisa gabung, atau null bila boleh. Dipakai untuk tampilan dan diperiksa ulang saat gabung. */
 export function joinBlocker(u: User, i: Invitation, cat: Category, c: Config): Fail | null {
 	const act = activeNow(u);
@@ -116,6 +118,7 @@ export function joinBlocker(u: User, i: Invitation, cat: Category, c: Config): F
 	if (i.status !== 'open' || i.endsAt <= new Date()) return no('Ajakan ini sudah ditutup.');
 	if (umur(u.birthDate) < cat.minAge) return no(`Ajakan ini untuk ${cat.minAge} tahun ke atas.`);
 	if (i.audience !== 'bebas' && i.audience !== u.gender) return no(`Ajakan ini khusus ${i.audience}.`);
+	if (!u.gender) return no(PILIH_GENDER);
 	const li = halanganLinkedin(u, c.account);
 	return li ? no(li.message, li.isi ? { fix: 'linkedin' } : {}) : null;
 }

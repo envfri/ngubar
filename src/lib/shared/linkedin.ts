@@ -1,5 +1,5 @@
 import { namaToken } from './names.ts';
-/** Terima username atau tautan profil: "anesyafri", "@anesyafri", "https://www.linkedin.com/in/anesyafri/?x=1". */
+/** Terima username atau tautan profil: "budi-santoso", "@budi-santoso", "https://www.linkedin.com/in/budi-santoso/?x=1". */
 export function bacaLinkedin(s: string): string | null {
 	let v = s.trim();
 	const m = v.match(/linkedin\.com\/in\/([^/?#\s]+)/i);

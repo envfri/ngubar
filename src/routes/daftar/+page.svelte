@@ -25,15 +25,15 @@
 		{:else}
 			<label class="isian">Email<input type="email" name="email" value={v?.email ?? ''} autocomplete="email" required aria-invalid={!!e.email} />{#if e.email}<span class="salah">{e.email}</span>{/if}</label>
 		{/if}
-		<label class="isian">Username LinkedIn{data.wajibLinkedin ? '' : ' (opsional)'}<input name="linkedin" bind:value={linkedin} placeholder="anesyafri" autocapitalize="none" autocomplete="off" spellcheck="false" required={data.wajibLinkedin} maxlength="200" aria-invalid={!!e.linkedin} />{#if e.linkedin}<span class="salah">{e.linkedin}</span>{/if}<span class="bantu">{#if li}Periksa: <a href={urlLinkedin(li)} target="_blank" rel="noopener noreferrer">linkedin.com/in/{li}</a>.{:else}Bagian akhir alamat profilmu: linkedin.com/in/<b>username</b>. Boleh tempel tautannya.{/if} Kami cek belakangan, kamu bisa langsung mulai.</span></label>
+		<label class="isian">Username LinkedIn{data.wajibLinkedin ? '' : ' (opsional)'}<input name="linkedin" bind:value={linkedin} placeholder="Cek username LinkedIn-mu" autocapitalize="none" autocomplete="off" spellcheck="false" required={data.wajibLinkedin} maxlength="200" aria-invalid={!!e.linkedin} />{#if e.linkedin}<span class="salah">{e.linkedin}</span>{/if}<span class="bantu">{#if li}Periksa: <a href={urlLinkedin(li)} target="_blank" rel="noopener noreferrer">linkedin.com/in/{li}</a>.{:else}Bagian akhir alamat profilmu: linkedin.com/in/<b>username</b>. Boleh tempel tautannya.{/if} Kami cek belakangan, kamu bisa langsung mulai.</span></label>
 		<label class="isian">Tanggal lahir<input type="date" name="lahir" value={v?.lahir ?? ''} max={data.maks} min="1920-01-01" autocomplete="bday" required aria-invalid={!!e.lahir} />{#if e.lahir}<span class="salah">{e.lahir}</span>{/if}<span class="bantu">Minimal {data.minAge} tahun. Yang tampil hanya umurmu.</span></label>
 		<label class="isian">Nomor HP<input type="tel" name="nomor" value={v?.nomor ?? ''} placeholder="0812 3456 7890" autocomplete="tel" inputmode="tel" required aria-invalid={!!e.nomor} />{#if e.nomor}<span class="salah">{e.nomor}</span>{/if}<span class="bantu">Wajib, dan tidak pernah ditampilkan ke pengguna lain.</span></label>
 		<fieldset class="isian"><legend>Kamu</legend>
 			<div class="g3">
-				{#each [['cewek', 'Cewek'], ['cowok', 'Cowok'], ['rahasia', 'Tidak disebut']] as [k, l] (k)}<label class="pil"><input type="radio" name="gender" value={k} checked={v?.gender === k} required />{l}</label>{/each}
+				{#each [['cewek', 'Cewek'], ['cowok', 'Cowok']] as [k, l] (k)}<label class="pil"><input type="radio" name="gender" value={k} checked={v?.gender === k} required />{l}</label>{/each}
 			</div>
 			{#if e.gender}<span class="salah">{e.gender}</span>{/if}
-			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok, dan terlihat oleh calon peserta kalau kamu menjadi host. Kalau tidak disebut, kamu bisa ikut ajakan Bebas. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
+			<span class="bantu">Dipakai untuk ajakan khusus cewek atau cowok, dan terlihat oleh calon peserta kalau kamu menjadi host. Setelah disimpan, hanya admin yang bisa mengubahnya.</span>
 		</fieldset>
 		{#if data.akun.some((a) => a.foto)}<label class="centang"><input type="checkbox" name="foto" checked />Pakai foto dari akunku sebagai foto profil</label>{/if}
 		<label class="centang"><input type="checkbox" name="setuju" required /><span>Aku berusia {data.minAge} tahun ke atas, setuju dengan <a href="/legal/aturan-main" target="_blank">Aturan Main</a> dan <a href="/legal/privasi" target="_blank">Kebijakan Privasi</a>, dan paham bahwa setiap pertemuan adalah <a href="/legal/tanggung-jawab" target="_blank">tanggung jawabku sendiri</a>.</span></label>
@@ -46,7 +46,7 @@
 <style>
 	@media (min-width: 900px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; padding: 28px; background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)) { grid-column: 1 / -1; } }
 	fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-bottom: 6px; }
-	.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.g3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pil { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 6px; text-align: center; line-height: 1.2; background: var(--putih); border: var(--b); border-radius: var(--r); font-size: 14px; font-weight: 800; cursor: pointer; }
 	.pil input { position: absolute; opacity: 0; } .pil:has(:checked) { background: var(--tinta); color: var(--kuning); } .pil:has(:focus-visible) { outline: 3px solid #2563eb; outline-offset: 2px; }
 </style>

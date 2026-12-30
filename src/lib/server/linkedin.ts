@@ -11,7 +11,7 @@ type Salah = { ok: false; message: string };
 /** Periksa username sebelum disimpan. Pemiliknya dicek manual oleh admin, karena LinkedIn tidak menyediakan cara resmi membaca nama dari username. */
 export async function periksaLinkedin(u: User, nama: string, isi: string): Promise<{ ok: true; linkedin: string } | Salah> {
 	const v = bacaLinkedin(isi);
-	if (!v) return { ok: false, message: 'Isi username LinkedIn yang benar, contoh: anesyafri.' };
+	if (!v) return { ok: false, message: 'Isi username LinkedIn yang benar, contoh: budi-santoso.' };
 	if (u.linkedinCek === 'ditolak' && v === u.linkedin && nama === u.linkedinNama) return { ok: false, message: 'Data ini sama dengan yang ditolak. Perbaiki nama atau username-nya dulu.' };
 	if (await denied({ sub: `linkedin:${v}` })) return { ok: false, message: 'Username ini tidak bisa dipakai.' };
 	const [dipakai] = await db.select({ id: t.users.id }).from(t.users).where(and(eq(t.users.linkedin, v), ne(t.users.id, u.id), ne(t.users.linkedinCek, 'ditolak'))).limit(1);

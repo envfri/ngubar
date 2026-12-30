@@ -17,7 +17,7 @@
 </script>
 <form class="tumpuk" style="gap:10px" onsubmit={simpan}>
 	{#if nama !== null}<label class="isian">Nama lengkap<input bind:value={n} autocomplete="name" required maxlength="80" /><span class="bantu">Samakan dengan nama di LinkedIn.</span></label>{/if}
-	<label class="isian">Username LinkedIn<input bind:value={isi} placeholder="anesyafri" autocapitalize="none" autocomplete="off" spellcheck="false" required maxlength="200" aria-invalid={!!salah} />
+	<label class="isian">Username LinkedIn<input bind:value={isi} placeholder="Cek username LinkedIn-mu" autocapitalize="none" autocomplete="off" spellcheck="false" required maxlength="200" aria-invalid={!!salah} />
 		<span class="bantu">{#if u}Periksa: <a href={urlLinkedin(u)} target="_blank" rel="noopener noreferrer">linkedin.com/in/{u}</a>{:else}Bagian akhir alamat profilmu: linkedin.com/in/<b>username</b>. Boleh tempel tautannya.{/if}</span></label>
 	{#if salah}<p class="pesan salah" role="alert">{salah}</p>{/if}{#if ok}<p class="pesan oke" role="status">{ok}</p>{/if}
 	<button class="btn utama" disabled={sibuk || !isi.trim()}>{tombol}</button>

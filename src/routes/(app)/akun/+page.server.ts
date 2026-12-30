@@ -1,11 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { and, count, desc, eq, gt, ne } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import { endAllSessions, endSession } from '#lib/server/auth.ts';
 import { audit } from '#lib/server/audit.ts';
 import { myAreas } from '#lib/server/area.ts';
+import { bereskanAkun } from '#lib/server/hapus.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
-import { cancel, leave } from '#lib/server/invitations.ts';
 import { punyaSandi } from '#lib/server/local.ts';
 import { antreLinkedin } from '#lib/server/linkedin.ts';
 import { namaSah } from '#lib/shared/names.ts';
@@ -24,11 +24,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const sanksi = await db.select().from(t.sanctions).where(and(eq(t.sanctions.userId, u.id), ne(t.sanctions.kind, 'restore'), gt(t.sanctions.createdAt, new Date(Date.now() - 180 * 864e5)))).orderBy(desc(t.sanctions.id)).limit(5);
 	return {
 		akun: { nama: u.fullName, email: u.email, nomor: u.phone, bio: u.bio, kota: u.city, push: u.pushOn, surel: u.emailOn }, ids: ids.map((i) => ({ p: i.provider, nama: i.name })), google: await providerReady('google'), li: { username: u.linkedin ?? '', cek: u.linkedinCek, alasan: u.linkedinAlasan }, sisaNama: Math.max(0, c.account.nameChangesPerMonth - (await gantiNama(u.id))),
-		sandi: await punyaSandi(u.id), kabari: c.notify.areaAlerts, area: (await myAreas(u.id)).length, vapid: await vapidPublic(), kanal: { push: c.notify.push, email: c.notify.email }, kontak: c.site.contactEmail, blokir: [...(await publicUsers(blok.map((b) => b.id))).values()].map((p) => ({ id: p.id, nama: p.nama })),
+		perluGender: !u.gender, sandi: await punyaSandi(u.id), kabari: c.notify.areaAlerts, area: (await myAreas(u.id)).length, vapid: await vapidPublic(), kanal: { push: c.notify.push, email: c.notify.email }, kontak: c.site.contactEmail, blokir: [...(await publicUsers(blok.map((b) => b.id))).values()].map((p) => ({ id: p.id, nama: p.nama })),
 		sanksi: sanksi.map((s) => ({ id: s.id, kind: s.kind, reason: s.reason, at: s.createdAt })), galat: url.searchParams.get('galat'), tertaut: url.searchParams.has('tertaut')
 	};
 };
 export const actions: Actions = {
+	// Hanya untuk akun lama yang belum memilih. Setelah itu, hanya admin yang bisa mengubahnya.
+	gender: async ({ locals, request }) => {
+		const g = String((await request.formData()).get('gender'));
+		if (g !== 'cewek' && g !== 'cowok') return fail(400, { profil: 'Pilih cewek atau cowok.' });
+		await db.update(t.users).set({ gender: g }).where(and(eq(t.users.id, locals.user!.id), isNull(t.users.gender)));
+		return { ok: 'Tersimpan.' };
+	},
 	profil: async ({ locals, request }) => {
 		const u = locals.user!, f = await request.formData(), bio = String(f.get('bio') ?? '').trim().slice(0, 160), city = String(f.get('kota') ?? '').trim().slice(0, 60);
 		if (periksaPesan(`${bio} ${city}`).length) return fail(400, { profil: 'Jangan tulis nomor HP, tautan, akun medsos, atau penawaran di profil.' });
@@ -62,9 +69,7 @@ export const actions: Actions = {
 		const u = locals.user!;
 		if (String((await request.formData()).get('yakin') ?? '').trim().toUpperCase() !== 'HAPUS') return fail(400, { hapus: 'Ketik HAPUS untuk melanjutkan.' });
 		if (u.role === 'owner') return fail(400, { hapus: 'Akun pemilik tidak bisa dihapus. Pindahkan perannya dulu dari Admin.' });
-		const open = await db.select({ i: t.invitations, host: t.participants.isHost }).from(t.participants).innerJoin(t.invitations, eq(t.invitations.id, t.participants.invitationId)).where(and(eq(t.participants.userId, u.id), eq(t.invitations.status, 'open'), gt(t.invitations.endsAt, new Date())));
-		for (const o of open) { if (o.host) await cancel(o.i, 'Host menghapus akunnya.'); else await leave(u, o.i.code); }
-		for (const f of await db.select({ key: t.files.key }).from(t.files).where(eq(t.files.ownerId, u.id))) await deleteFile(f.key).catch((e) => console.error('Hapus berkas:', e));
+		await bereskanAkun(u, 'Host menghapus akunnya.');
 		await endSession(cookies);
 		// Akun yang sedang ditangguhkan tidak bisa dihapus untuk menghindari peninjauan: datanya ditahan sampai laporan selesai.
 		if (u.status === 'suspended') { await db.update(t.users).set({ status: 'closed', bio: '', avatarKey: null }).where(eq(t.users.id, u.id)); await endAllSessions(u.id); await audit(u.id, 'akun.hapus-ditunda', u.id); }

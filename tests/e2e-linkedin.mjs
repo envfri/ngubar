@@ -11,7 +11,7 @@ try {
 	await uji('login LinkedIn sudah tidak ada', async () => { const p = await orang(); await p.goto(ORIGIN + '/masuk'); assert.equal(await p.locator('text=LinkedIn dulu').count(), 0); assert.equal(await p.locator('a[href*="/auth/linkedin"]').count(), 0); assert.equal((await api(p, '/auth/linkedin')).status(), 404); });
 	await uji('wajib diisi saat daftar, tautan dirapikan, yang ngawur ditolak', async () => {
 		const p = await orang(); await masuk(p, 'google', 'Anes Yafri', 'anes@contoh.test'); await p.waitForURL(/daftar/); assert.equal(await p.inputValue('[name=nama]'), 'Anes Yafri'); await p.fill('[name=linkedin]', 'anesyafri'); await p.waitForSelector('a[href="https://www.linkedin.com/in/anesyafri/"]'); await foto(p, 'li-daftar', true);
-		const isi = (linkedin) => aksi(p, '/daftar', { nama: 'Anes Yafri', lahir: '1995-01-01', nomor: '081277776666', gender: 'cowok', setuju: 'on', linkedin }); for (const x of ['', 'https://jahat.example/in/anes']) assert.equal((await isi(x)).status(), 400);
+		const isi = (linkedin) => aksi(p, '/daftar', { nama: 'Anes Yafri', lahir: '1995-01-01', nomor: '081277776666', gender: 'cowok', setuju: 'on', linkedin }); assert.equal(await p.locator('input[name=gender]').count(), 2); assert.equal((await aksi(p, '/daftar', { nama: 'Anes Yafri', lahir: '1995-01-01', nomor: '081277776666', gender: 'rahasia', setuju: 'on', linkedin: 'anesyafri' })).status(), 400); for (const x of ['', 'https://jahat.example/in/anes']) assert.equal((await isi(x)).status(), 400);
 	});
 	const anes = await orang(); await masuk(anes, 'google', 'Anes Yafri', 'anes@contoh.test'); await daftar(anes, { nomor: '081277776666', linkedin: 'https://www.linkedin.com/in/anesyafri/' });
 	const dina = await akun('Dina Kartika', 'dina@contoh.test', { gender: 'cewek', linkedin: 'dina-kartika' }), eko = await akun('Eko Saputro', 'eko@contoh.test', { linkedin: 'kopisusu' });
@@ -26,6 +26,9 @@ try {
 	});
 	await uji('admin mengecek: petunjuk nama, setujui satu ketuk, tanda tampil', async () => {
 		await bos.goto(ORIGIN + '/admin/linkedin'); await foto(bos, 'a-linkedin', true); const k = (n) => bos.locator('section.kotak', { hasText: n }); assert.equal(await k('Eko Saputro').locator('text=tidak mirip nama').count(), 1); assert.equal(await k('Anes Yafri').locator('text=tidak mirip nama').count(), 0);
+		// Tombolnya membuka jendela yang menutupi panel kanan, dan jendela yang sama dipakai lagi untuk orang berikutnya.
+		await bos.context().route('https://www.linkedin.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>profil</title>' })); const [w] = await Promise.all([bos.waitForEvent('popup'), k('Anes Yafri').locator('text=Buka LinkedIn').click()]); await w.waitForURL('https://www.linkedin.com/in/anesyafri/');
+		await k('Dina Kartika').locator('text=Buka LinkedIn').click(); await w.waitForURL('https://www.linkedin.com/in/dina-kartika/'); assert.equal(bos.context().pages().length, 2); await bos.evaluate(() => scrollTo(0, 0)); await foto(bos, 'a-linkedin'); await w.close();
 		await k('Anes Yafri').locator('button:text-is("Setujui")').click(); await bos.waitForSelector('text=Anes Yafri disetujui'); assert.equal((await baris('anes@contoh.test')).linkedin_cek, 'disetujui'); await dina.goto(`${ORIGIN}/a/${kode}`); await dina.waitForSelector('text=LinkedIn dicek');
 		assert.equal((await aksi(anes, '/admin/linkedin?/putuskan', { id: await id('eko@contoh.test'), ok: '1' })).status(), 404);
 	});
@@ -34,7 +37,7 @@ try {
 		await tolak('Eko Saputro'); assert.notEqual(typeof (await buat(eko)), 'string'); assert.equal((await aksi(eko, `/a/${kode}?/gabung`, {})).status(), 400);
 		await eko.goto(ORIGIN); await eko.waitForSelector('text=LinkedIn-mu perlu diperbaiki'); await eko.click('text=Isi sekarang'); await eko.waitForSelector('text=Nama di LinkedIn berbeda'); await foto(eko, 'li-ditolak', true);
 		assert.match((await (await kirim(eko, { linkedin: 'kopisusu', nama: 'Eko Saputro' })).json()).message, /sama dengan yang ditolak/);
-		await eko.fill('#linkedin input[placeholder=anesyafri]', 'eko-saputro'); await eko.click('button:text-is("Kirim ulang")'); await eko.waitForSelector('text=Menunggu dicek'); assert.equal((await aksi(eko, `/a/${kode}?/gabung`, {})).status(), 200);
+		await eko.fill('#linkedin input[placeholder^="Cek username"]', 'eko-saputro'); await eko.click('button:text-is("Kirim ulang")'); await eko.waitForSelector('text=Menunggu dicek'); assert.equal((await aksi(eko, `/a/${kode}?/gabung`, {})).status(), 200);
 	});
 	await uji('dua kali ditolak: kiriman berikutnya harus disetujui dulu', async () => {
 		await tolak('Eko Saputro'); assert.equal((await kirim(eko, { linkedin: 'eko-saputro-2', nama: 'Eko Saputro' })).status(), 200); const r = await buat(eko, { mulai: '17:00', selesai: '18:00' }); assert.match(JSON.stringify(r), /sedang dicek ulang/);
@@ -47,6 +50,19 @@ try {
 	});
 	await uji('persetujuan untuk data yang sudah berubah ditolak', async () => { const r = await aksi(bos, '/admin/linkedin?/putuskan', { id: await id('anes@contoh.test'), linkedin: 'anesyafri', nama: 'Anes Yafri Pratama', ok: '1' }); assert.equal(r.status(), 409); });
 	await uji('akun yang ditutup: username LinkedIn-nya tidak bisa dipakai lagi', async () => { await aksi(bos, `/admin/pengguna/${await id('eko@contoh.test')}?/sanksi`, { jenis: 'close', alasan: 'Uji penutupan' }); assert.equal((await kirim(dina, { linkedin: 'eko-saputro-2' })).status(), 400); });
+	await uji('akun lama tanpa gender diminta memilih, sekali saja', async () => {
+		await sql`update users set gender = null where email = 'dina@contoh.test'`; assert.match(JSON.stringify(await buat(dina, { mulai: '08:00', selesai: '09:00' })), /cewek atau cowok/); await dina.goto(ORIGIN); await dina.click('text=Pilih sekarang'); await dina.click('#gender button:text-is("Cewek")'); await dina.waitForSelector('text=Tersimpan.');
+		await aksi(dina, '/akun?/gender', { gender: 'cowok' }); assert.equal((await baris('dina@contoh.test')).gender, 'cewek'); assert.equal(typeof (await buat(dina, { mulai: '08:00', selesai: '09:00' })), 'string');
+	});
+	await uji('pemilik menghapus pengguna: data hilang, ajakan batal, dan bisa ditolak mendaftar lagi', async () => {
+		const uid = await id('dina@contoh.test'), kd = (await sql`select code from invitations where host_id = ${uid} and status = 'open'`)[0].code; await aksi(anes, `/a/${kd}?/gabung`, {}); const hapus = (p, u, f) => aksi(p, `/admin/pengguna/${u}?/hapus`, f);
+		assert.equal((await hapus(bos, uid, { yakin: 'ya' })).status(), 400); assert.equal((await hapus(anes, uid, { yakin: 'HAPUS' })).status(), 404); assert.equal((await hapus(bos, await id('pemilik@contoh.test'), { yakin: 'HAPUS' })).status(), 400);
+		await sql`update users set role = 'moderator' where email = 'anes@contoh.test'`; const mod = await hapus(anes, uid, { yakin: 'HAPUS' }); assert.notEqual(mod.status(), 200); await sql`update users set role = 'user' where email = 'anes@contoh.test'`;
+		await dina.goto('about:blank'); // sambungan langsungnya ditutup dulu; setelah dihapus, server memang menolaknya
+		await bos.goto(`${ORIGIN}/admin/pengguna/${uid}`); await bos.click('summary'); await bos.check('[name=tolak]'); await bos.fill('[name=yakin]', 'hapus'); await foto(bos, 'a-hapus', true); await bos.click('button:text-is("Hapus permanen")'); await bos.waitForSelector('text=Pengguna dihapus permanen');
+		assert.equal(await id('dina@contoh.test'), undefined); assert.equal((await sql`select 1 from invitations where code = ${kd}`).length, 0); assert.equal((await sql`select count(*)::int n from notifications where type = 'batal' and user_id = ${await id('anes@contoh.test')}`)[0].n, 1);
+		await dina.goto(ORIGIN); assert.match(dina.url(), /masuk/); const p = await orang(); await masuk(p, 'google', 'Dina Kartika', 'dina@contoh.test'); assert.match(p.url(), /ditolak/);
+	});
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([bos, anes, dina, eko].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });
 } catch (e) { skor.gagal++; console.log('BERHENTI:', e.message, '\n', log.slice(-3000)); }
 await tutup();

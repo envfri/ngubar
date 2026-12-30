@@ -6,6 +6,7 @@
 </script>
 <svelte:head><title>Pengguna · Admin</title></svelte:head>
 <h1>Pengguna</h1>
+{#if data.dihapus}<p class="pesan oke" role="status">Pengguna dihapus permanen.</p>{/if}
 {#if data.bolehBuat}<details class="kotak" open={!!form}><summary style="cursor:pointer;font-weight:700">Buat akun penguji</summary><form method="POST" action="?/buat" class="tumpuk" style="padding-top:12px" {@attach enhance()}>
 	<p class="kecil redup">Untuk uji coba sebelum Google terhubung. Mereka tetap mengisi data diri dan menyetujui aturan saat pertama masuk. Isi email akun penguji yang sudah ada untuk menyetel ulang kata sandinya.</p>
 	<div class="baris bungkus"><input class="polos mulur" name="nama" required minlength="3" maxlength="80" placeholder="Nama lengkap" aria-label="Nama lengkap" /><input class="polos mulur" name="email" type="email" required placeholder="Email" aria-label="Email" /><button class="btn utama">Buat akun</button></div>

@@ -49,7 +49,7 @@ export const actions: Actions = {
 		else if (!u.email && (await db.select({ id: t.users.id }).from(t.users).where(sql`lower(${t.users.email}) = ${email}`)).length) errors.email = 'Email ini sudah dipakai akun lain.';
 		const nomor = normalNomor(v.nomor);
 		if (!nomor) errors.nomor = 'Isi nomor HP yang benar, contoh 0812 3456 7890.';
-		if (!['cewek', 'cowok', 'rahasia'].includes(v.gender)) errors.gender = 'Pilih salah satu.';
+		if (!['cewek', 'cowok'].includes(v.gender)) errors.gender = 'Pilih cewek atau cowok.';
 		const usia = umur(v.lahir);
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(v.lahir) || Number.isNaN(Date.parse(v.lahir)) || usia < 0 || usia > 110) errors.lahir = 'Isi tanggal lahirmu.';
 		let li: string | null = null;
@@ -70,7 +70,7 @@ export const actions: Actions = {
 		let avatarKey: string | null = null;
 		const pic = ids.find((i) => i.picture)?.picture;
 		if (f.get('foto') === 'on' && pic) try { avatarKey = await fotoAkun(pic, u.id); } catch (e) { console.error('Foto akun gagal diambil:', (e as Error).message); }
-		await db.update(t.users).set({ fullName: v.nama, email, birthDate: v.lahir, phone: nomor, gender: v.gender === 'rahasia' ? null : (v.gender as 'cewek' | 'cowok'), avatarKey, onboardedAt: new Date() }).where(eq(t.users.id, u.id));
+		await db.update(t.users).set({ fullName: v.nama, email, birthDate: v.lahir, phone: nomor, gender: v.gender as 'cewek' | 'cowok', avatarKey, onboardedAt: new Date() }).where(eq(t.users.id, u.id));
 		await consentAll(u.id);
 		// Kalau username-nya baru saja direbut orang lain, pendaftaran tetap jadi dan kolomnya diminta lagi di aplikasi.
 		if (li) await antreLinkedin(u, li, v.nama).catch((e) => console.error('LinkedIn belum tersimpan:', (e as Error).message));
