@@ -20,6 +20,7 @@ export const LEGAL = {
 - Jualan, merekrut, menawarkan investasi, asuransi, atau bisnis berjenjang.
 - Menggoda, melecehkan, mengancam, atau menghina.
 - Meminta uang, transfer, atau data pribadi seperti nomor HP dan alamat.
+- Mengirim foto kafe yang bukan jepretanmu sendiri, atau yang memperlihatkan wajah orang.
 - Memotret atau menyebarkan foto orang lain tanpa izinnya.
 
 ## Kalau dilanggar
@@ -41,7 +42,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 ## Data yang kami simpan
 
 - Dari akun Google atau LinkedIn: nama, email, dan tautan foto. Kami tidak menerima kata sandi, jabatan, atau daftar koneksimu.
-- Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, dan foto profil.
+- Yang kamu isi: nama, tanggal lahir, nomor HP, gender, bio, foto profil, dan foto kafe yang kamu kirim.
 - Yang terjadi di aplikasi: ajakan, kehadiran, pesan, foto chat, dan laporan.
 
 ## Untuk apa
@@ -56,6 +57,8 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 - Email, nomor HP, tanggal lahir, dan nama lengkap tidak pernah ditampilkan ke pengguna lain.
 - Jarak ke kafe dihitung di HP-mu. Lokasimu tidak dikirim ke server.
 
+- Foto kafe yang disetujui admin bisa dilihat siapa saja, tanpa nama pengirimnya.
+
 ## Berapa lama
 
 - Foto chat dihapus {{hari_foto}} hari setelah dikirim. Isi chat dihapus 90 hari setelah ajakan selesai.
@@ -65,7 +68,7 @@ Hal ini tidak menghapus hak yang dijamin undang-undang, dan tidak mengurangi kew
 ## Pihak yang memproses
 
 - Google dan LinkedIn untuk masuk, Cloudflare untuk menyaring robot dan bila dipakai menyimpan foto, Mailketing untuk email, serta layanan push dari pembuat browsermu.
-- Peta dimuat dari OpenFreeMap.
+- Peta dimuat dari OpenFreeMap. Foto kafe di halaman ajakan bisa dimuat langsung dari Google Maps, sehingga Google menerima alamat IP dan jenis browsermu sesuai [kebijakannya](https://policies.google.com/privacy).
 
 ## Hakmu
 

@@ -6,6 +6,7 @@ import { code } from './crypto.ts';
 import { db, t, type Db } from './db/index.ts';
 import type { Category, Invitation, Place, User } from './db/schema.ts';
 import { notify } from './notify.ts';
+import { placePhotos } from './places.ts';
 import { activeNow, blockedIds, identitiesOf, publicUsers, trustOf, type PublicUser } from './users.ts';
 import { addSystem } from './chat.ts';
 
@@ -16,7 +17,7 @@ export const waktu = (i: { startsAt: Date; endsAt: Date }) => `${hariRelatif(i.s
 export type Kartu = {
 	code: string; startsAt: Date; endsAt: Date; audience: Invitation['audience']; guests: number; left: number; description: string; tag: string;
 	category: string; needsApproval: boolean; status: Invitation['status'];
-	place: { id: string; name: string; address: string; area: string; city: string; lat: number; lng: number; partner: boolean };
+	place: { id: string; name: string; address: string; area: string; city: string; lat: number; lng: number; partner: boolean; foto: string[] };
 	host: PublicUser;
 	/** Hanya gender host yang dibagikan, tidak pernah gender peserta lain. */
 	hostGender: 'cewek' | 'cowok' | null;
@@ -26,12 +27,12 @@ const joinedCount = sql<number>`(select count(*)::int from participants x where 
 
 async function toCards(rows: Row[]): Promise<Kartu[]> {
 	const ids = [...new Set(rows.map((r) => r.i.hostId))];
-	const hosts = await publicUsers(ids);
+	const [hosts, foto] = await Promise.all([publicUsers(ids), placePhotos(rows.map((r) => r.p.id))]);
 	const genders = new Map(ids.length ? (await db.select({ id: t.users.id, g: t.users.gender }).from(t.users).where(inArray(t.users.id, ids))).map((u) => [u.id, u.g]) : []);
 	return rows.map(({ i, p, joined }) => ({
 		code: i.code, startsAt: i.startsAt, endsAt: i.endsAt, audience: i.audience, guests: i.guests, left: Math.max(0, i.guests - joined), description: i.description,
 		tag: i.tag, category: i.categoryId, needsApproval: i.needsApproval, status: i.status,
-		place: { id: p.id, name: p.name, address: p.address, area: p.area, city: p.city, lat: p.lat, lng: p.lng, partner: p.partner },
+		place: { id: p.id, name: p.name, address: p.address, area: p.area, city: p.city, lat: p.lat, lng: p.lng, partner: p.partner, foto: foto.get(p.id) ?? [] },
 		host: hosts.get(i.hostId)!, hostGender: genders.get(i.hostId) ?? null
 	}));
 }

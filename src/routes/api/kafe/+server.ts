@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
+import { placePhotos } from '#lib/server/places.ts';
 import { inOpenCity } from '#lib/server/invitations.ts';
 import { allow } from '#lib/server/ratelimit.ts';
 import { activeNow } from '#lib/server/users.ts';
@@ -18,7 +19,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const rows = await db.select({ id: t.places.id, name: t.places.name, address: t.places.address, area: t.places.area, city: t.places.city, partner: t.places.partner, m: sql<number>`ST_Distance(${t.places.geog}, ${from})` }).from(t.places)
 		.where(and(eq(t.places.status, 'active'), sql`(${kota})`, ...words.map((w) => sql`(${t.places.name} || ' ' || ${t.places.area} || ' ' || ${t.places.city} || ' ' || ${t.places.address}) ilike ${w}`)))
 		.orderBy(sql`${t.places.partner} desc`, ...(words.length ? [sql`(${t.places.name} ilike ${words[0]}) desc`] : []), sql`${t.places.geog} <-> ${from}`).limit(25);
-	return json({ kafe: rows.map(({ m, ...r }) => ({ ...r, km: here ? m / 1000 : null })) });
+	const foto = await placePhotos(rows.map((r) => r.id));
+	return json({ kafe: rows.map(({ m, ...r }) => ({ ...r, km: here ? m / 1000 : null, foto: foto.get(r.id)?.[0] ?? null })) });
 };
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const u = locals.user!, c = await getConfig(), act = activeNow(u);

@@ -59,6 +59,9 @@ export const configSchema = z.object({
 			.default('https://tiles.openfreemap.org/styles/positron'),
 		defaultRadiusKm: int(1, 50).default(5),
 		allowSuggestions: z.boolean().default(true),
+		allowPhotos: z.boolean().default(false),
+		googlePhotos: z.boolean().default(true),
+		googleMonthlyLimit: int(0, 1000000).default(9000),
 		cities: z.array(kotaSchema).min(1).max(30)
 			.default([{ name: 'Jakarta Selatan', lat: -6.2441, lng: 106.8229, radiusKm: 13 }])
 	}).prefault({}),

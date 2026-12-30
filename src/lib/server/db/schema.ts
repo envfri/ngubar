@@ -174,7 +174,7 @@ export const heldMessages = pgTable('held_messages', {
 
 export const files = pgTable('files', {
 	key: text('key').primaryKey(),
-	kind: text('kind').$type<'avatar' | 'chat'>().notNull(),
+	kind: text('kind').$type<'avatar' | 'chat' | 'tempat'>().notNull(),
 	driver: text('driver').$type<'local' | 'r2'>().notNull(),
 	ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
 	invitationId: uuid('invitation_id').references(() => invitations.id, { onDelete: 'set null' }),
@@ -182,6 +182,19 @@ export const files = pgTable('files', {
 	bytes: integer('bytes').notNull(),
 	createdAt: now('created_at')
 }, (t) => [index('files_kind_ix').on(t.kind, t.createdAt), index('files_driver_ix').on(t.driver)]);
+
+// Foto kafe dari pengguna atau admin. Ikut terhapus bila berkas atau pemiliknya dihapus.
+export const placePhotos = pgTable('place_photos', {
+	id: bigserial('id', { mode: 'number' }).primaryKey(),
+	placeId: uuid('place_id').notNull().references(() => places.id, { onDelete: 'cascade' }),
+	fileKey: text('file_key').notNull().unique().references(() => files.key, { onDelete: 'cascade' }),
+	byId: uuid('by_id').references(() => users.id, { onDelete: 'set null' }),
+	status: text('status').$type<'pending' | 'approved'>().notNull().default('pending'),
+	createdAt: now('created_at')
+}, (t) => [index('place_photos_place_ix').on(t.placeId, t.status), index('place_photos_status_ix').on(t.status)]);
+
+// Penghitung pemakaian layanan luar, misalnya "google-foto:2027-01".
+export const counters = pgTable('counters', { key: text('key').primaryKey(), n: integer('n').notNull().default(0) });
 
 export const blocks = pgTable('blocks', {
 	blockerId: uuid('blocker_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

@@ -16,7 +16,7 @@ export const init: ServerInit = async () => {
 };
 
 /** Halaman yang boleh dibuka tanpa masuk. Selain ini, semua butuh akun yang lengkap. */
-const PUBLIC = [/^\/masuk$/, /^\/auth\//, /^\/legal\//, /^\/a\/[a-z0-9]+$/, /^\/a\/[a-z0-9]+\/kartu$/, /^\/donasi$/, /^\/keluar$/, /^\/sehat$/];
+const PUBLIC = [/^\/masuk$/, /^\/auth\//, /^\/legal\//, /^\/foto\/tempat-/, /^\/a\/[a-z0-9]+$/, /^\/a\/[a-z0-9]+\/kartu$/, /^\/donasi$/, /^\/keluar$/, /^\/sehat$/];
 const HALF = [/^\/daftar$/, /^\/persetujuan$/]; // sudah masuk, belum lengkap
 
 // Menolak aturan baru tidak boleh menghalangi orang mengunduh atau menghapus datanya.
@@ -58,7 +58,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	res.headers.set('X-Content-Type-Options', 'nosniff');
 	res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	res.headers.set('Permissions-Policy', 'geolocation=(self), camera=(self), microphone=(), payment=()');
-	res.headers.set('X-Frame-Options', 'DENY');
+	// Hanya bingkai foto Google yang boleh ditampilkan di dalam halaman, dan hanya oleh situs ini sendiri.
+	res.headers.set('X-Frame-Options', event.route.id === '/google/[id]' ? 'SAMEORIGIN' : 'DENY');
 	if (u && !res.headers.has('cache-control')) res.headers.set('Cache-Control', 'private, no-store');
 	return res;
 };

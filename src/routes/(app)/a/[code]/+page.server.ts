@@ -5,6 +5,7 @@ import { getConfig } from '#lib/server/config.ts';
 import { db, t } from '#lib/server/db/index.ts';
 import { env } from '#lib/server/env.ts';
 import { cancel, confirmComing, decide, getInvitation, join, joinBlocker, leave, participantsOf, voteAttendance } from '#lib/server/invitations.ts';
+import { googleReady } from '#lib/server/google.ts';
 import { enforceNoShow } from '#lib/server/moderation.ts';
 import { allow } from '#lib/server/ratelimit.ts';
 import { blockedIds, identitiesOf, publicUsers } from '#lib/server/users.ts';
@@ -19,7 +20,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const [h] = await db.select({ hidden: t.users.hidden, status: t.users.status }).from(t.users).where(eq(t.users.id, inv.raw.hostId));
 	if (!dalam && (h.hidden || h.status === 'suspended' || h.status === 'closed')) error(404, 'Tidak ditemukan');
 	if (u && !dalam && (await blockedIds(u.id)).has(inv.raw.hostId)) error(404, 'Tidak ditemukan');
-	const base = { origin: env.origin, minUsia: inv.category.minAge, peta: { style: c.map.styleUrl } };
+	const base = { origin: env.origin, minUsia: inv.category.minAge, peta: { style: c.map.styleUrl }, bolehFoto: c.map.allowPhotos, google: !!u && !inv.card.place.foto.length && (await googleReady()) };
 	// Tautan yang dibagikan bisa dibuka siapa saja, tetapi pengunjung hanya melihat seperlunya.
 	if (!u) return { ...base, tamu: true as const, a: { ...inv.card, hostGender: null, host: { ...inv.card.host, id: '', bio: '', city: '', avatar: null } }, peserta: [], menunggu: [], me: null, halangan: null, chat: false, suara: {} as Record<string, boolean> };
 	const isHost = inv.raw.hostId === u.id, shown = ps.filter((p) => p.status === 'joined' || (isHost && p.status === 'pending'));

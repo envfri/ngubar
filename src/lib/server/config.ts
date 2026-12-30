@@ -25,7 +25,7 @@ export async function saveConfig(data: Config, note: string, byId: string | null
 // Rahasia: terenkripsi di database, dengan cadangan dari variabel lingkungan.
 export const SECRET_KEYS = [
 	'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET',
-	'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET', 'MAILKETING_TOKEN',
+	'GOOGLE_MAPS_KEY', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET', 'MAILKETING_TOKEN',
 	'R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY',
 	'VAPID_PUBLIC', 'VAPID_PRIVATE'
 ] as const;

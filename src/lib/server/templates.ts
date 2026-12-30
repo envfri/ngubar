@@ -16,6 +16,7 @@ export const TEMPLATES = {
 	'nama-ditolak': { label: 'Nama akun belum cocok', email: true, title: 'Nama akunmu belum cocok', body: 'Samakan nama di Google dan LinkedIn, lalu masuk lagi supaya kami periksa ulang.' },
 	sanksi: { label: 'Tindakan pada akun', email: true, title: '{tindakan}', body: '{alasan}' },
 	kafe: { label: 'Usulan kafe disetujui', email: false, title: '{kafe} sudah ada di peta', body: 'Usulanmu disetujui. Kamu bisa membuat ajakan di sana.' },
+	'foto-kafe': { label: 'Foto kafe disetujui', email: false, title: 'Fotomu tampil di {kafe}', body: 'Terima kasih! Orang lain sekarang bisa melihat tempatnya sebelum datang.' },
 	admin: { label: 'Untuk moderator: laporan baru', email: true, title: 'Laporan baru: {kategori}', body: '{orang} dilaporkan. Buka antrean moderasi.' }
 } as const;
 export type TemplateType = keyof typeof TEMPLATES;

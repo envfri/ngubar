@@ -5,6 +5,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Lapor from '#lib/ui/Lapor.svelte';
 	import Lembar from '#lib/ui/Lembar.svelte';
+	import { kecilkan } from '#lib/ui/kecilkan.ts';
 	import { live, onLive } from '#lib/ui/live.svelte.ts';
 	import { ALASAN_LABEL, type Alasan } from '#lib/shared/filter.ts';
 	import { TOPIK } from '#lib/shared/rules.ts';
@@ -52,14 +53,6 @@
 			else galat = j.message ?? 'Pesan belum terkirim.';
 		} catch { galat = 'Pesan belum terkirim. Periksa koneksimu.'; }
 		sibuk = false;
-	}
-	/** Kecilkan foto di HP dulu supaya hemat kuota. Server tetap merapikan dan membuang data lokasi. */
-	async function kecilkan(f: File): Promise<Blob> {
-		try {
-			const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = document.createElement('canvas');
-			c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
-			return await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no()), 'image/jpeg', 0.82));
-		} catch { return f; }
 	}
 	async function foto(e: Event) {
 		const f = (e.currentTarget as HTMLInputElement).files?.[0];

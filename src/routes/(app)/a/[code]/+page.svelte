@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import Avatar from '#lib/ui/Avatar.svelte';
+	import FotoKafe from '#lib/ui/FotoKafe.svelte';
 	import Gender from '#lib/ui/Gender.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Lapor from '#lib/ui/Lapor.svelte';
@@ -39,8 +40,9 @@
 		<div class="tumpuk rapat">
 			<span class="baris bungkus"><span class="tanda gelap">{TAGS[a.tag as Tag].toUpperCase()}</span>{#if a.status === 'cancelled'}<span class="tanda merah">Dibatalkan</span>{:else if !buka}<span class="tanda">Selesai</span>{:else if mulai}<span class="tanda hijau">Sedang berlangsung</span>{/if}{#if a.place.partner}<span class="tanda biru">Kafe sahabat</span>{/if}</span>
 			<h1>{a.place.name}</h1>
-			<p class="redup kecil" style="font-weight:600">{[a.place.address, a.place.area, a.place.city].filter(Boolean).join(', ')} · <a href="https://www.openstreetmap.org/directions?to={a.place.lat}%2C{a.place.lng}#map=17/{a.place.lat}/{a.place.lng}" target="_blank" rel="noopener">Rute</a></p>
+			<p class="redup kecil" style="font-weight:600">{[a.place.address, a.place.area, a.place.city].filter(Boolean).join(', ')}</p>
 		</div>
+		<FotoKafe tempat={a.place} boleh={!data.tamu && data.bolehFoto} google={data.google} />
 		<dl class="kisi">
 			<div><dt>Tanggal</dt><dd>{hariLengkap(a.startsAt)}</dd></div><div><dt>Jam</dt><dd>{rentang(a.startsAt, a.endsAt)}</dd></div>
 			<div><dt>Terbuka untuk</dt><dd>{AUDIENCE[a.audience]}</dd></div><div><dt>Tempat tersisa</dt><dd>{a.left ? `${a.left} dari ${a.guests} orang` : 'Penuh'}</dd></div>

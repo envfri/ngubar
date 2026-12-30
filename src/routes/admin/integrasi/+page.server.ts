@@ -3,6 +3,7 @@ import { audit } from '#lib/server/audit.ts';
 import { getConfig, SECRET_KEYS, secretSource, setSecret, type SecretKey } from '#lib/server/config.ts';
 import { emailCredits, emailHtml, sendEmail } from '#lib/server/email.ts';
 import { env } from '#lib/server/env.ts';
+import { googleUsage } from '#lib/server/google.ts';
 import { sendPush, vapidPublic } from '#lib/server/push.ts';
 import { testR2 } from '#lib/server/storage.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,7 +11,7 @@ export const load: PageServerLoad = async () => {
 	await vapidPublic();
 	const c = await getConfig();
 	// Nilai rahasia tidak pernah dikirim ke browser, hanya keterangan ada atau tidak.
-	return { origin: env.origin, dari: c.notify.emailFrom, driver: c.storage.driver, kredit: await emailCredits(), ada: Object.fromEntries(await Promise.all(SECRET_KEYS.map(async (k) => [k, await secretSource(k)]))) as Record<SecretKey, 'db' | 'env' | null> };
+	return { origin: env.origin, dari: c.notify.emailFrom, driver: c.storage.driver, kredit: await emailCredits(), foto: { n: await googleUsage(), batas: c.map.googleMonthlyLimit, nyala: c.map.googlePhotos }, ada: Object.fromEntries(await Promise.all(SECRET_KEYS.map(async (k) => [k, await secretSource(k)]))) as Record<SecretKey, 'db' | 'env' | null> };
 };
 export const actions: Actions = {
 	simpan: async ({ request, locals }) => {

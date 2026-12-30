@@ -171,6 +171,28 @@ try {
 		const r = await (await api(sari, '/api/kafe', { method: 'POST', data: { name: 'Kopi Uji Coba', address: 'Jl. Uji 1', lat: -6.23, lng: 106.85 } })).json(); assert.ok(r.ok, JSON.stringify(r)); assert.equal((await (await api(sari, '/api/kafe?q=kopi+uji+coba')).json()).kafe.length, 0);
 		await bos.goto(ORIGIN + '/admin/tempat'); await foto(bos, 'a-tempat', true); await bos.click('button:has-text("Setujui")'); await bos.waitForSelector('text=Kopi Uji Coba: tersimpan'); assert.equal((await (await api(sari, '/api/kafe?q=kopi+uji+coba')).json()).kafe[0].area, 'Tebet');
 	});
+	await uji('foto Google: hanya untuk yang masuk, langsung dari Google, dan berhenti di batas bulanan', async () => {
+		await aksi(raka, '/persetujuan', {});
+		const kode = await buat(raka, { mulai: '10:00', selesai: '11:00', guests: 2 }), kafe = (await sql`select place_id from invitations where code = ${kode}`)[0].place_id;
+		await sari.goto(`${ORIGIN}/a/${kode}`); assert.equal(await sari.locator('iframe').count(), 0);
+		assert.equal(await sari.getByRole('link', { name: 'Arah Google Maps' }).getAttribute('href'), 'https://www.google.com/maps/dir/?api=1&destination=-6.241575%2C106.847382');
+		await bos.goto(ORIGIN + '/admin/integrasi'); await bos.fill('[name=GOOGLE_MAPS_KEY]', 'kunci-peta-uji'); await bos.click('text=Simpan Foto Google Maps'); await bos.waitForSelector('text=Tersimpan terenkripsi');
+		// Google tiruan: komponen yang menggambar kotak setinggi 140 piksel.
+		const minta = []; await sari.context().route('https://maps.googleapis.com/**', (r) => { minta.push(r.request().url()); r.fulfill({ contentType: 'text/javascript', body: `customElements.define('gmp-place-details-compact', class extends HTMLElement { connectedCallback() { this.style.cssText = 'display:block;height:140px;background:#7ab'; setTimeout(() => this.dispatchEvent(new Event('gmp-load')), 50); } }); window.google = { maps: { importLibrary: async () => ({ Place: { searchByText: async (q) => { window.q = q; return { places: [{ id: 'ChIJuji' }] }; } } }) } }; mulai();` }); });
+		await sari.reload(); await sari.waitForSelector('iframe.siap'); assert.equal((await sari.locator('iframe').boundingBox()).height, 140); assert.match(minta[0], /key=kunci-peta-uji/); await foto(sari, 'google');
+		const f = sari.frames().find((x) => x.url().includes('/google/')); assert.equal(await f.locator('gmp-place-details-place-request').getAttribute('place'), 'ChIJuji'); assert.equal((await f.evaluate(() => window.q)).textQuery, 'Kopi Kenangan - Ruko Tebet Barat, Tebet');
+		assert.equal((await api(await orang(), `/google/${kafe}`)).status(), 303);
+		await sql`update counters set n = 9000`; await sari.reload(); assert.equal(await sari.locator('iframe').count(), 0); assert.ok(!(await (await api(sari, `/google/${kafe}`)).text()).includes('kunci-peta-uji'));
+	});
+	await uji('foto kafe kiriman: ditahan sampai disetujui, lalu terlihat semua orang', async () => {
+		const kode = (await sql`select code from invitations i join users u on u.id = i.host_id where u.email = 'raka@contoh.test' and i.status = 'open' limit 1`)[0].code, kafe = (await sql`select place_id from invitations where code = ${kode}`)[0].place_id;
+		const jpg = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: '#8a5a33' } }).jpeg().toBuffer(), kirim = () => api(sari, `/api/kafe/${kafe}/foto`, { method: 'POST', multipart: { foto: { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg } } });
+		assert.equal((await kirim()).status(), 403); // bawaan: kiriman pengguna mati
+		await bos.goto(ORIGIN + '/admin/konfigurasi'); await bos.check('[name="map.allowPhotos"]'); await bos.click('text=Simpan & terapkan'); await bos.waitForSelector('text=berlaku.'); assert.equal((await kirim()).status(), 200);
+		const url = '/foto/' + (await sql`select file_key from place_photos`)[0].file_key, tamu = await orang(); assert.equal((await api(tamu, url)).status(), 404); assert.equal((await api(sari, url)).status(), 200);
+		await bos.goto(ORIGIN + '/admin/tempat?saring=foto'); await foto(bos, 'a-foto', true); await bos.click('button:has-text("Setujui")'); await bos.waitForSelector('text=Foto disetujui'); assert.equal((await api(tamu, url)).status(), 200);
+		await sari.goto(`${ORIGIN}/a/${kode}`); await sari.waitForSelector('.strip img'); await foto(sari, 'foto-sendiri'); await bos.goto(`${ORIGIN}/admin/tempat/${kafe}`); await foto(bos, 'a-tempat-satu', true); await bos.click('button:has-text("Hapus")'); await bos.waitForSelector('text=Foto dihapus'); assert.equal((await api(tamu, url)).status(), 404);
+	});
 	await uji('semua halaman admin dan pengguna terbuka tanpa galat', async () => {
 		for (const x of ['', '/ajakan', '/kategori', '/notifikasi', '/donasi', '/peran', '/log']) { const r = await bos.goto(`${ORIGIN}/admin${x}`); assert.equal(r.status(), 200, x); await foto(bos, 'a' + x.replace('/', '-') + (x ? '' : '-awal'), true); }
 		await foto(dewi, 'u-setuju', true); await dewi.goto(ORIGIN); await dewi.click('text=Aku setuju');

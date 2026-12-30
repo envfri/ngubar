@@ -1,4 +1,4 @@
-// Cadangkan database dan foto profil, terenkripsi dengan kunci turunan APP_KEY.
+// Cadangkan database, foto profil, dan foto kafe, terenkripsi dengan kunci turunan APP_KEY.
 // 14 berkas bergilir di DATA_DIR/cadangan, dan disalin ke R2 bila sudah terhubung.
 import { spawn } from 'node:child_process';
 import { createCipheriv, randomBytes } from 'node:crypto';
@@ -26,7 +26,7 @@ async function simpan(nama, cmd, args) {
 }
 try {
 	const files = [await simpan('db', 'pg_dump', ['--format=custom', '--no-owner', '--exclude-schema=pgboss', '--exclude-table-data=spatial_ref_sys', `--dbname=${env.databaseUrl}`])];
-	if (existsSync(join(env.dataDir, 'berkas/avatar'))) files.push(await simpan('avatar', 'tar', ['-C', env.dataDir, '-cf', '-', 'berkas/avatar']));
+	for (const d of ['avatar', 'tempat']) if (existsSync(join(env.dataDir, 'berkas', d))) files.push(await simpan(d, 'tar', ['-C', env.dataDir, '-cf', '-', `berkas/${d}`]));
 	const r2 = await r2Raw();
 	if (r2) for (const f of files) await r2('PUT', `cadangan/${f.split('/').pop()}`, await readFile(f));
 	await audit(null, 'cadangan.selesai', '', { r2: !!r2, berkas: files.map((f) => f.split('/').pop()) });

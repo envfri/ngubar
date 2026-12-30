@@ -8,6 +8,20 @@
       "when": 1798607807467,
       "tag": "0000_awal",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798614982263,
+      "tag": "0001_foto_kafe",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798615150357,
+      "tag": "0002_penghitung",
+      "breakpoints": true
     }
   ]
 }

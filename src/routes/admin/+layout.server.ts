@@ -4,9 +4,9 @@ import { db, t } from '#lib/server/db/index.ts';
 import { namaPublik } from '#lib/shared/names.ts';
 import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = async ({ locals }) => {
-	const u = locals.user!, [[r], [n], [p], c] = await Promise.all([
+	const u = locals.user!, [[r], [n], [p], [f], c] = await Promise.all([
 		db.select({ n: count() }).from(t.reports).where(eq(t.reports.status, 'open')), db.select({ n: count() }).from(t.users).where(and(eq(t.users.nameMatch, 'mismatch'), isNotNull(t.users.onboardedAt))),
-		db.select({ n: count() }).from(t.places).where(eq(t.places.status, 'pending')), getConfig()
+		db.select({ n: count() }).from(t.places).where(eq(t.places.status, 'pending')), db.select({ n: count() }).from(t.placePhotos).where(eq(t.placePhotos.status, 'pending')), getConfig()
 	]);
-	return { admin: { nama: namaPublik(u.fullName), role: u.role }, situs: c.site.name, antrean: { laporan: r.n, nama: n.n, tempat: p.n } };
+	return { admin: { nama: namaPublik(u.fullName), role: u.role }, situs: c.site.name, antrean: { laporan: r.n, nama: n.n, tempat: p.n + f.n, foto: f.n } };
 };

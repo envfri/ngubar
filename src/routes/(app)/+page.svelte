@@ -43,6 +43,7 @@
 
 {#snippet kartu(a: (typeof hasil)[number], besar: boolean)}
 	<div class="baris antara" style="align-items:flex-start">
+		{#if a.place.foto[0]}<img class="thumb" src={a.place.foto[0]} alt="Suasana {a.place.name}" width="56" height="56" loading="lazy" />{/if}
 		<div class="mulur"><h2 class="nama">{a.place.name}</h2><p class="kecil redup" style="font-weight:600">{a.place.area}{a.km !== null ? ` · ${teksJarak(a.km)} dari kamu` : a.place.city ? `, ${a.place.city}` : ''}</p></div>
 		<span class="tanda kuning">{a.left} tempat</span>
 	</div>
@@ -114,6 +115,7 @@
 	.petak { position: absolute; inset: 0; }
 	.alat { position: absolute; right: 16px; top: calc(136px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; } .zum { display: none; font-size: 20px; font-weight: 800; }
 	.lembar { position: absolute; inset: auto 0 0; z-index: 6; background: var(--latar); border-top: var(--b); border-radius: 24px 24px 0 0; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+	.thumb { width: 56px; height: 56px; object-fit: cover; border: var(--b); border-radius: 12px; flex: none; }
 	.nama { font-size: 17px; line-height: 1.25; } .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; font-weight: 700; } .meta span { display: flex; align-items: center; gap: 6px; }
 	.ket { font-size: 14.5px; line-height: 1.45; } .host { padding-top: 10px; border-top: 1.5px dashed #b9c2ba; line-height: 1.35; }
 	.item { display: flex; flex-direction: column; gap: 9px; text-decoration: none; } .item.aktif { box-shadow: var(--bayang); }

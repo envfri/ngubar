@@ -8,7 +8,7 @@
 	import Turnstile from '#lib/ui/Turnstile.svelte';
 	import { AUDIENCE, TAGS, teksJarak } from '#lib/shared/rules.ts';
 	import { wibDate, wibTime } from '#lib/shared/time.ts';
-	type K = { id: string; name: string; area: string; city: string; address: string; km?: number | null; partner?: boolean };
+	type K = { id: string; name: string; area: string; city: string; address: string; km?: number | null; partner?: boolean; foto?: string | null };
 	let { data, form } = $props();
 	const init = untrack(() => data), pad = (n: number) => String(n).padStart(2, '0');
 	const menit = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; }, teksJam = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
@@ -78,7 +78,7 @@
 		<!-- svelte-ignore a11y_autofocus -->
 		<input class="polos" type="search" placeholder="Nama kafe atau area" aria-label="Cari kafe" bind:value={q} oninput={() => cari()} autofocus />
 		<div class="hasil" aria-busy={mencari}>
-			{#each hasil as k (k.id)}<button type="button" onclick={() => { kafe = k; cariBuka = false; }}><span class="mulur"><b>{k.name}</b>{#if k.partner} <span class="tanda biru">Sahabat</span>{/if}<br /><span class="mini redup">{[k.address, k.area].filter(Boolean).join(', ')}</span></span>{#if k.km != null}<span class="mini" style="font-weight:700;white-space:nowrap">{teksJarak(k.km)}</span>{/if}</button>
+			{#each hasil as k (k.id)}<button type="button" onclick={() => { kafe = k; cariBuka = false; }}>{#if k.foto}<img src={k.foto} alt="" width="48" height="48" loading="lazy" />{/if}<span class="mulur"><b>{k.name}</b>{#if k.partner} <span class="tanda biru">Sahabat</span>{/if}<br /><span class="mini redup">{[k.address, k.area].filter(Boolean).join(', ')}</span></span>{#if k.km != null}<span class="mini" style="font-weight:700;white-space:nowrap">{teksJarak(k.km)}</span>{/if}</button>
 			{:else}<p class="redup">{mencari ? 'Mencari…' : 'Tidak ketemu. Coba nama lain atau nama areanya.'}</p>{/each}
 		</div>
 		{#if data.usul}<button type="button" class="teks" style="align-self:flex-start" onclick={() => { usul = true; uNama = q; uOk = false; uPesan = ''; }}>Kafenya tidak ada? Usulkan</button>{/if}
@@ -101,5 +101,6 @@
 	.pil input, .pilih input { position: absolute; opacity: 0; } .pil:has(:checked), .pilih:has(:checked) { background: var(--tinta); color: var(--kuning); } .pil:has(:focus-visible), .pilih:has(:focus-visible) { outline: 3px solid #2563eb; outline-offset: 2px; } .pilih { cursor: pointer; }
 	.tm { font-size: 20px; font-weight: 800; } .tm.k { background: var(--kuning); } .tm:disabled { opacity: 0.4; } .n { width: 32px; text-align: center; font-size: 20px; font-weight: 800; }
 	.hasil { display: flex; flex-direction: column; max-height: 46dvh; overflow-y: auto; margin: 0 -6px; } .hasil button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 6px; min-height: 56px; background: none; border: 0; border-bottom: 1.5px solid var(--garis); line-height: 1.35; } .hasil button:hover { background: var(--putih); }
+	.hasil img { border-radius: 10px; object-fit: cover; flex: none; }
 	.mini-peta { position: relative; height: 220px; border: var(--b); border-radius: var(--r); overflow: hidden; }
 </style>

@@ -15,6 +15,11 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 			&& (await db.select({ id: t.reports.id }).from(t.reports).where(eq(t.reports.invitationId, f.invitationId))).length > 0;
 		if (!member && !mod) error(404, 'Tidak ditemukan');
 	}
+	if (f.kind === 'tempat') {
+		// Foto kafe yang sudah disetujui boleh dilihat siapa saja. Yang masih ditinjau hanya oleh pengirim dan admin.
+		const [p] = await db.select().from(t.placePhotos).where(eq(t.placePhotos.fileKey, f.key)), u = locals.user;
+		if (p?.status !== 'approved' && !(u && (u.id === f.ownerId || u.role !== 'user'))) error(404, 'Tidak ditemukan');
+	}
 	const tag = `"${f.key}"`;
 	const headers = { 'content-type': f.contentType, 'cache-control': 'private, max-age=86400', etag: tag, 'content-disposition': 'inline' };
 	if (request.headers.get('if-none-match') === tag) return new Response(null, { status: 304, headers });

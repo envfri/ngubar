@@ -30,6 +30,7 @@ Versi baru: `sudo bash deploy/perbarui.sh`. Versi lama tetap jalan bila build ga
 | Google | Google Cloud Console, OAuth client jenis Web | `https://DOMAIN/auth/google/callback` |
 | LinkedIn | LinkedIn Developers, produk *Sign In with LinkedIn using OpenID Connect* | `https://DOMAIN/auth/linkedin/callback` |
 | Mailketing | Token API v2, dan verifikasi domain pengirim | |
+| Foto Google Maps (opsional) | API key di Google Cloud dengan Maps JavaScript API, Places UI Kit, dan Places API (New) aktif. Butuh akun penagihan | Batasi kunci ke `https://DOMAIN/*` |
 | Turnstile | Dasbor Cloudflare | Domain situs |
 | R2 | Token *Object Read & Write* untuk satu bucket | |
 

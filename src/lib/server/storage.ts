@@ -9,7 +9,7 @@ import { db, t } from './db/index.ts';
 import { env } from './env.ts';
 
 const ROOT = join(env.dataDir, 'berkas');
-const KEY = /^(avatar|chat)-[A-Za-z0-9_-]{20,40}\.webp$/;
+const KEY = /^(avatar|chat|tempat)-[A-Za-z0-9_-]{20,40}\.webp$/;
 const pathOf = (key: string) => {
 	if (!KEY.test(key)) throw new Error('Kunci berkas tidak valid');
 	return join(ROOT, key.split('-')[0], key.slice(-7, -5), key);
@@ -54,7 +54,7 @@ export async function testR2(): Promise<{ ok: boolean; detail: string }> {
 
 export class ImageError extends Error {}
 /** Rapikan foto: putar sesuai EXIF, kecilkan, buang metadata (termasuk lokasi GPS), simpan sebagai WebP. */
-export async function saveImage(kind: 'avatar' | 'chat', input: Buffer, ownerId: string, invitationId: string | null = null): Promise<string> {
+export async function saveImage(kind: 'avatar' | 'chat' | 'tempat', input: Buffer, ownerId: string, invitationId: string | null = null): Promise<string> {
 	if (input.length > 8 * 1024 * 1024) throw new ImageError('Foto terlalu besar, maksimal 8 MB.');
 	let out: Buffer;
 	try {
