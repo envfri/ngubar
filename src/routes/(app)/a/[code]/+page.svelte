@@ -123,10 +123,10 @@
 {#if !data.tamu}<Lapor bind:buka={lapor} orang={a.host} kode={a.code} />{/if}
 
 <style>
-	.petak { position: relative; height: 190px; border-bottom: var(--b); overflow: hidden; } .atasnya { position: absolute; inset: calc(14px + env(safe-area-inset-top)) 16px auto; z-index: 4; }
+	.petak { position: relative; height: clamp(130px, 21dvh, 190px); border-bottom: var(--b); overflow: hidden; } .atasnya { position: absolute; inset: calc(14px + env(safe-area-inset-top)) 16px auto; z-index: 4; }
 	.kisi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kisi div { background: var(--putih); border: var(--b); border-radius: var(--r); padding: 10px 12px; } dt { font-size: 12.5px; font-weight: 700; color: var(--redup); } dd { font-weight: 800; }
 	.orang { padding: 8px 0; border-bottom: 1.5px solid var(--garis); } .tengah { text-align: center; }
 	.aksi { position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom)); margin: 0 -16px; padding: 12px 16px 14px; background: var(--putih); border-top: var(--b); display: flex; flex-direction: column; gap: 8px; z-index: 5; }
 	.halaman { padding-bottom: 0; } .cek { display: flex; flex-direction: column; gap: 10px; padding-left: 20px; list-style: disc; }
-	@media (min-width: 900px) { .petak { height: 260px; } .tata { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; padding: 28px 24px 48px; } .aksi { bottom: auto; top: calc(var(--head) + 20px); margin: 0; padding: 18px; border: var(--b); border-radius: 18px; box-shadow: var(--bayang); } }
+	@media (min-width: 900px) { .petak { height: clamp(150px, 25dvh, 260px); } .tata { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; padding: clamp(16px, 3dvh, 28px) 24px clamp(18px, 3.4dvh, 40px); } .aksi { bottom: auto; top: calc(var(--head) + 20px); margin: 0; padding: 18px; border: var(--b); border-radius: 18px; box-shadow: var(--bayang); } }
 </style>

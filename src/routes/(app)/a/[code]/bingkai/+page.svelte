@@ -73,5 +73,5 @@
 	.pratinjau { display: flex; flex-direction: column; align-items: center; gap: 8px; } canvas { display: block; max-width: 100%; height: min(56dvh, 560px); border: var(--b); border-radius: 18px; box-shadow: var(--bayang); } canvas.ada { touch-action: none; cursor: grab; } canvas.ada:active { cursor: grabbing; }
 	.geseran { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; } .geseran input { width: 100%; min-height: 32px; accent-color: var(--hijau); } summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 	.dua { display: flex; flex-direction: column; gap: 18px; }
-	@media (min-width: 900px) { .dua { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; } canvas { height: min(74dvh, 720px); } }
+	@media (min-width: 900px) { .dua { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; } canvas { height: min(calc(100dvh - var(--head) - 180px), 720px); } }
 </style>

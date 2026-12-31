@@ -46,7 +46,7 @@
 	</form>
 </main>
 <style>
-	@media (min-width: 900px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; padding: 28px; background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)), .penuh { grid-column: 1 / -1; } }
+	@media (min-width: 720px) { .wadah { max-width: 920px; } .isi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.8dvh, 20px) 28px; align-items: start; padding: clamp(14px, 2.4dvh, 26px); background: var(--putih); border: var(--b); border-radius: 22px; } .isi > :global(:not(.isian)), .penuh { grid-column: 1 / -1; } }
 	fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0; margin-bottom: 6px; }
 	.g3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pil { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 6px; text-align: center; line-height: 1.2; background: var(--putih); border: var(--b); border-radius: var(--r); font-size: 14px; font-weight: 800; cursor: pointer; }

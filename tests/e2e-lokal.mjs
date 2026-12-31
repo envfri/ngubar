@@ -40,6 +40,12 @@ try {
 	});
 	await uji('data yang diunduh tidak memuat hash sandi', async () => assert.ok(!(await (await api(ani, '/akun/data')).text()).includes('s1$')));
 	await uji('setel ulang dari server mengeluarkan semua sesi dan sandi lama mati', async () => { const s = sandiDari(await buatAkun(EMAIL)); await bos.goto(ORIGIN + '/akun'); assert.match(bos.url(), /masuk/); await masukLokal(bos, EMAIL, BARU); await bos.waitForSelector('text=Email atau kata sandi salah'); await masukLokal(bos, EMAIL, s); await bos.waitForURL(/sandi|\/$/); });
+	await uji('formulir kata sandi yang terbuka, juga dengan pesan galat, tetap pas satu layar', async () => {
+		const p = await orang(); for (const [w, h] of [[360, 600], [390, 664], [412, 720], [1280, 600], [1897, 911]]) {
+			await p.setViewportSize({ width: w, height: h }); await masukLokal(p, 'budi@contoh.test', 'salah sekali'); await p.waitForSelector('.pesan.salah');
+			assert.equal(await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, `${w}x${h}`); await foto(p, `lokal-${w}`);
+		}
+	});
 	await uji('login dimatikan: sandi yang benar pun ditolak', async () => { await sql`insert into config_versions (data, note) values (${sql.json({ account: { localLogin: false } })}, 'uji')`; await tunggu(async () => { const p = await orang(); await p.goto(ORIGIN + '/masuk'); return !(await p.locator('[name=sandi]').count()); }, 40000); const p = await orang(); assert.equal((await aksi(p, '/masuk?/lokal', { email: 'budi@contoh.test', sandi: 'budi minum kopi' })).status(), 400); });
 	await uji('tebakan beruntun dihentikan', async () => { const p = await orang(); let s; for (let i = 0; i < 10; i++) s = await (await aksi(p, '/masuk?/lokal', { email: 'korban@contoh.test', sandi: 'tebak' + i })).status(); assert.equal(s, 429); });
 	await uji('tidak ada galat di browser maupun server', async () => { assert.deepEqual([bos, ani, budi].flatMap((p) => p.galat), []); assert.deepEqual(log.split('\n').filter((l) => /error|gagal/i.test(l)), []); });

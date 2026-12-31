@@ -27,7 +27,7 @@
 	.latar { flex: 1; background: var(--hijau); } main { max-width: 480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px 24px; display: flex; flex-direction: column; gap: 14px; } h1, h1 + p { color: #fff; } h1 { font-size: 20px; } .ikon { color: var(--tinta); }
 	.k { width: min(100%, 380px); height: auto; margin: 0 auto; border-radius: 16px; } .panel { background: var(--latar); border: var(--b); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 	@media (min-width: 900px) {
-		.latar { display: flex; align-items: center; } main { max-width: 1040px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 24px 56px; align-items: center; padding: 32px 24px 48px; } main > :first-child { grid-column: 2; align-self: end; } h1 { font-size: 30px; }
-		.k { grid-column: 1; grid-row: 1 / span 2; width: auto; max-width: 100%; height: min(calc(100dvh - var(--head) - 80px), 680px); } .panel { align-self: start; padding: 22px; box-shadow: var(--bayang); }
+		.latar { display: flex; align-items: center; } main { max-width: 1040px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 24px 56px; align-items: center; padding: clamp(14px, 3dvh, 32px) 24px; } main > :first-child { grid-column: 2; align-self: end; } h1 { font-size: 30px; }
+		.k { grid-column: 1; grid-row: 1 / span 2; width: auto; max-width: 100%; height: min(calc(100dvh - var(--head) - 2 * clamp(14px, 3dvh, 32px)), 680px); } .panel { align-self: start; padding: clamp(14px, 2.6dvh, 22px); box-shadow: var(--bayang); }
 	}
 </style>
