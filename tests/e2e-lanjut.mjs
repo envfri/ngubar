@@ -123,6 +123,14 @@ try {
 		await p.goto(ORIGIN); await p.waitForResponse((r) => r.url().includes('/api/kafe/peta')); await p.click('[aria-label="Ke lokasiku"]'); await p.waitForTimeout(1500); const kotak = await p.locator('.titik-saya').boundingBox(); await p.mouse.click(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2); await p.waitForSelector('text=Ajak ngopi di sini'); await foto(p, 'kafe-peta');
 		await p.click('text=Ajak ngopi di sini'); await p.waitForURL(/buat\?kafe=/); assert.ok(await p.inputValue('input[name=kafe]')); await p.waitForSelector('text=/\\w+, \\d+ \\w+ \\d{4} · /'); assert.equal((await api(p, '/api/kafe/peta?w=100&s=-8&e=120&n=0&z=5')).status(), 400); assert.deepEqual(p.galat, []);
 	});
+	await uji('peta pas satu layar di HP dan desktop, walau ada baris peringatan di atasnya', async () => {
+		const p = await akun('Lala Layar', 'lala@contoh.test', { gender: 'cewek' }); await sql`update users set linkedin = null, linkedin_cek = null, gender = null where email = 'lala@contoh.test'`;
+		for (const [w, h] of [[360, 640], [390, 844], [820, 1180], [1280, 720], [1897, 911]]) {
+			await p.setViewportSize({ width: w, height: h }); await p.goto(ORIGIN); await p.waitForSelector('.status.kuning'); assert.equal(await p.locator('.status').count(), 1); const ukur = () => p.evaluate(() => { const b = (s) => { const e = document.querySelector(s); return e && getComputedStyle(e).display !== 'none' ? e.getBoundingClientRect() : null; }, nav = b('.bawah'), alas = nav ? nav.top : innerHeight; return { gulir: document.documentElement.scrollHeight - innerHeight, peta: b('.petak') && Math.round(alas - b('.petak').bottom), lembar: b('.lembar') && Math.round(alas - b('.lembar').bottom), alat: b('.alat') && b('.alat').bottom <= alas, atas: b('.saring').top >= b('.status').bottom, lega: b('.lembar') ? Math.round(b('.lembar').top - b('.geser').bottom) : 999 }; });
+			const u = await ukur(); assert.ok(u.gulir <= 0 && u.peta === 0 && u.alat && u.atas && u.lega > 60 && (u.lembar === null || u.lembar === 0), `${w}x${h} ${JSON.stringify(u)}`); await foto(p, `layar-${w}`);
+			if (w < 900) { await p.click('[aria-label="Tampilkan daftar"]'); assert.ok((await ukur()).gulir <= 0); assert.equal(await p.locator('.list').evaluate((e) => getComputedStyle(e).overflowY), 'auto'); if (w === 390) await foto(p, 'layar-daftar'); }
+		}
+	});
 	await uji('chat di desktop: daftar di kiri, pindah ruang tidak mencampur pesan', async () => {
 		const satu = await buat(raka, { mulai: '15:00', selesai: '16:00', guests: 2 }), dua = await buat(sari, { mulai: '18:30', selesai: '19:30', guests: 2, q: 'anomali' }); await aksi(gita, `/a/${satu}?/gabung`, {}); await aksi(gita, `/a/${dua}?/gabung`, {});
 		const isi = (p, k, body) => api(p, `/api/ajakan/${k}/pesan`, { method: 'POST', data: { body } }); await isi(raka, satu, 'Ini ruang pertama'); await isi(sari, dua, 'Ini ruang kedua');

@@ -132,7 +132,7 @@
 {#if data.peta.pilihKota}<PilihKota bind:buka={bukaKota} {kota} onpilih={setKota} />{/if}
 
 <style>
-	.layar { flex: 1; position: relative; display: flex; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-bottom)); }
+	.layar { flex: 1; position: relative; display: flex; min-height: 0; }
 	.kolom { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: flex; flex-direction: column; }
 	.saring { pointer-events: none; padding: calc(14px + env(safe-area-inset-top)) 16px 0; display: flex; flex-direction: column; gap: 10px; }
 	.saring > * { pointer-events: auto; }
@@ -150,10 +150,12 @@
 	.ket { font-size: 14.5px; line-height: 1.45; } .host { padding-top: 10px; border-top: 1.5px dashed #b9c2ba; line-height: 1.35; }
 	.bio { font-size: 13.5px; line-height: 1.4; color: var(--redup); display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } .list .bio { -webkit-line-clamp: 2; line-clamp: 2; }
 	.item { display: flex; flex-direction: column; gap: 9px; text-decoration: none; } .item.aktif { box-shadow: var(--bayang); }
-	.mode-daftar { min-height: 0; } .mode-daftar .petak, .mode-daftar .lembar { display: none; }
-	.mode-daftar .kolom { position: static; flex: 1; min-width: 0; pointer-events: auto; } .mode-daftar .list { display: flex; padding: 14px 16px 24px; } .hitung { font-size: 16px; }
+	.mode-daftar .petak, .mode-daftar .lembar { display: none; }
+	.mode-daftar .kolom { position: static; flex: 1; min-width: 0; pointer-events: auto; } .mode-daftar .list { display: flex; flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; } .hitung { font-size: 16px; }
+	/* Di HP pendek, kartu bawah cukup berisi yang perlu untuk memutuskan; selebihnya ada di halaman ajakan. */
+	@media (max-width: 899px) and (max-height: 800px) { .lembar .ket, .lembar .bio { display: none; } .lembar { padding: 12px 14px 14px; gap: 8px; } .lembar .kotak { padding: 12px !important; gap: 8px !important; } .lembar .host { padding-top: 8px; } }
+	@media (max-width: 899px) and (max-height: 600px) { .lembar .host { display: none; } }
 	@media (min-width: 900px) {
-		.layar, .layar.mode-daftar { flex: none; height: calc(100dvh - var(--head)); min-height: 0; }
 		.kolom, .mode-daftar .kolom { position: relative; inset: auto; flex: none; width: 420px; pointer-events: auto; border-right: var(--b); background: var(--latar); }
 		.saring { padding: 20px 20px 12px; } .geser { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; } .cari { box-shadow: none; } .ganti, .akun { display: none; }
 		.list, .mode-daftar .list { display: flex; flex: 1; overflow-y: auto; padding: 4px 20px 24px; }

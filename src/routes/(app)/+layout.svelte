@@ -34,7 +34,7 @@
 </script>
 <svelte:head>{#if page.route.id !== '/(app)/a/[code]'}<meta name="robots" content="noindex" />{/if}</svelte:head>
 
-<div class={['app', { ruang: chatRoom, panel: chatPanel, tamu: !data.saya }]}>
+<div class={['app', { peta: path === '/' && !!data.saya, ruang: chatRoom, panel: chatPanel, tamu: !data.saya }]}>
 	<header class="atas">
 		<a class="merek" href="/"><Merek />{data.situs.nama}</a>
 		{#if data.saya}
@@ -50,8 +50,9 @@
 	</header>
 
 	{#if data.status}<p class="status" role="status"><Icon n="awas" s={18} />{data.status} <a href="/akun">Lihat detail</a></p>{/if}
-	{#if data.linkedin && path !== '/akun' && path !== '/buat'}<p class="status kuning" role="status"><Icon n="awas" s={18} />{data.linkedin.message}{#if data.linkedin.isi} <a href="/akun#linkedin">Isi sekarang</a>{/if}</p>{/if}
-	{#if data.saya && !data.saya.gender && path !== '/akun'}<p class="status kuning" role="status"><Icon n="awas" s={18} />Lengkapi profilmu: cewek atau cowok? <a href="/akun#gender">Pilih sekarang</a></p>{/if}
+	<!-- Satu ajakan melengkapi data saja pada satu waktu, supaya tidak memakan layar. -->
+	{#if data.linkedin && path !== '/akun' && path !== '/buat'}<p class="status kuning" role="status"><Icon n="awas" s={18} />{data.linkedin.message}{#if data.linkedin.isi} <a href="/akun#linkedin">Isi sekarang</a>{/if}</p>
+	{:else if data.saya && !data.saya.gender && path !== '/akun'}<p class="status kuning" role="status"><Icon n="awas" s={18} />Kamu cewek atau cowok? <a href="/akun#gender">Pilih sekarang</a></p>{/if}
 	<div class="isi">{@render children()}</div>
 
 	{#if data.saya && !chatRoom}
@@ -70,7 +71,8 @@
 <style>
 	.app { min-height: 100dvh; display: flex; flex-direction: column; }
 	.isi { flex: 1; display: flex; flex-direction: column; position: relative; padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom)); }
-	.app.ruang { height: 100dvh; overflow: hidden; } .ruang > .isi { min-height: 0; }
+	/* Peta dan chat pas satu layar. Sisanya dibagi flex, jadi baris peringatan di atas tidak mendorong isinya keluar layar. */
+	.app.ruang, .app.peta { height: 100dvh; overflow: hidden; } .ruang > .isi, .peta > .isi { min-height: 0; } .status { flex: none; }
 	.ruang .isi, .tamu .isi { padding-bottom: 0; --nav: 0px; }
 	.atas { display: none; }
 	.tamu .atas { display: flex; }
