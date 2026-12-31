@@ -60,7 +60,12 @@ const latar = (w, h, warna, c) => `<rect width="${w}" height="${h}" fill="${warn
 const K2 = '#F6A40F', H2 = '#2A7C61', S = 'merek/sosmed/', S2 = (f, w, h, isi) => tulis(`${S}${f}.png`, png(svg(w, h, isi)));
 const lencanaKecil = (x, y, s = 0.16, warna = W.tinta) => g(x, y, s, ubin()) + kata('NGUBAR', x + 512 * s + 18, y + 512 * s * 0.72, 512 * s * 0.62, warna);
 
-S2('profil', 1080, 1080, `<rect width="1080" height="1080" fill="${W.kuning}"/>` + g(540 - 256 * 1.72, 540 - 226 * 1.72, 1.72, simbol()));
+// Foto profil selalu dipotong lingkaran, jadi semua isinya berada dalam jari-jari 500 dari tengah.
+const profil = (nama, warna, jln, isi) => S2(nama, 1080, 1080, latar(1080, 1080, warna, jln) + isi), diTengah = (s, y, isi) => g(540 - 256 * s, y - 226 * s, s, isi);
+profil('profil', W.kuning, K2, diTengah(1.92, 548, simbol()));
+profil('profil-hijau', W.hijau, H2, diTengah(1.92, 548, simbol({ kanan: W.kuning }).replaceAll('stroke-width="16"', 'stroke-width="16" stroke="#fff"')));
+profil('profil-nama', W.kuning, K2, diTengah(1.42, 430, simbol()) + kata('NGUBAR', (1080 - lebar('NGUBAR', 158)) / 2, 836, 158, W.tinta));
+profil('profil-peta', '#F7F4EC', '#E6E1D3', `<ellipse cx="540" cy="962" rx="120" ry="22" fill="${W.tinta}" opacity=".16"/><path d="M540 954C330 752 196 618 196 448a344 344 0 0 1 688 0c0 170-134 304-344 506z" fill="${W.tinta}" transform="translate(0 14)"/><path d="M540 940C330 738 196 604 196 434a344 344 0 0 1 688 0c0 170-134 304-344 506z" fill="${W.kuning}" ${garis(22)}/>` + diTengah(1.18, 438, simbol()));
 const sampul = (w, h, s, x, y) => latar(w, h, W.kuning, K2) + g(x, y, s, mendatar(ubin(), W.tinta).replace(/^<svg[^>]*>|<\/svg>$/g, ''));
 S2('sampul-facebook', 1640, 624, sampul(1640, 624, 0.42, 408, 150) + T(820, 455, 46, 'Ngopi bareng, mulai dari secangkir kopi.', W.tinta, 'text-anchor="middle"') + pil(120, 90, 'Hari ini 16.00') + pil(1230, 70, 'Besok 10.00', 1, true) + pil(80, 490, 'Besok 14.00', 0.9, true) + pil(1330, 480, 'Sabtu 09.00', 0.9));
 S2('sampul-x', 1500, 500, sampul(1500, 500, 0.36, 397, 110) + T(750, 372, 40, 'Ngopi bareng, mulai dari secangkir kopi.', W.tinta, 'text-anchor="middle"') + pil(110, 60, 'Hari ini 16.00', 0.85) + pil(1160, 60, 'Besok 10.00', 0.85, true) + pil(1190, 320, 'Sabtu 09.00', 0.85));
